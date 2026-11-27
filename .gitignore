@@ -5,3 +5,5 @@ obj/
 *.user
 
 /.env
+
+docs/audit/
