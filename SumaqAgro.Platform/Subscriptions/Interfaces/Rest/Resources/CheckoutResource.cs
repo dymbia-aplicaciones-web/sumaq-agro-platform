@@ -9,9 +9,9 @@ namespace SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Resources;
 /// <param name="BillingCycle">The billing cycle to pay.</param>
 /// <param name="SimulatedOutcome">The outcome the demo payment should report.</param>
 public record CheckoutResource(
-    [property: Required, RegularExpression("^(SEED|COOPERATIVE_PRO|TECHNICAL_ADVISOR)$")]
+    [param: Required(ErrorMessage = "Required"), RegularExpression("^(SEED|COOPERATIVE_PRO|TECHNICAL_ADVISOR)$", ErrorMessage = "RegularExpression")]
     string PlanCode,
-    [property: Required, RegularExpression("^(MONTHLY|ANNUAL)$")]
+    [param: Required(ErrorMessage = "Required"), RegularExpression("^(MONTHLY|ANNUAL)$", ErrorMessage = "RegularExpression")]
     string BillingCycle,
-    [property: RegularExpression("^(COMPLETED|FAILED)$")]
-    string? SimulatedOutcome);
+    [param: RegularExpression("^(COMPLETED|REJECTED)$", ErrorMessage = "RegularExpression")]
+    string? SimulatedOutcome = null);

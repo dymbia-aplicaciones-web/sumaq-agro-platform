@@ -26,7 +26,9 @@ public static class SubscriptionsActionResultAssembler
             SubscriptionsError.PaymentNotFound => StatusCodes.Status404NotFound,
             SubscriptionsError.SubscriptionAlreadyCancelled => StatusCodes.Status409Conflict,
             SubscriptionsError.PlanNotAvailable => StatusCodes.Status403Forbidden,
-            SubscriptionsError.PaymentGatewayError => StatusCodes.Status502BadGateway,
+            SubscriptionsError.PaymentGatewayError => StatusCodes.Status500InternalServerError,
+            SubscriptionsError.PlanMismatch or SubscriptionsError.ChargedAmountMismatch => StatusCodes.Status409Conflict,
+            SubscriptionsError.InvalidPayment => StatusCodes.Status400BadRequest,
             SubscriptionsError.CheckoutFailed => StatusCodes.Status409Conflict,
             SubscriptionsError.OperationCancelled => StatusCodes.Status409Conflict,
             SubscriptionsError.DatabaseError => StatusCodes.Status500InternalServerError,
@@ -54,7 +56,9 @@ public static class SubscriptionsActionResultAssembler
     {
         if (result.IsSuccess) return successAction(result.Value!);
 
-        var statusCode = ToStatusCodeFromSubscriptionsError((SubscriptionsError)result.Error!);
+        if (result.Error is not SubscriptionsError code)
+            return problemDetailsFactory.CreateProblemDetails(controller.HttpContext, result.DomainError);
+        var statusCode = ToStatusCodeFromSubscriptionsError(code);
         return problemDetailsFactory.CreateProblemDetails(controller, statusCode, result.Error, result.Message);
     }
 

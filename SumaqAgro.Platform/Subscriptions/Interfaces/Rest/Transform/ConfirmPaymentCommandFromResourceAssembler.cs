@@ -22,6 +22,6 @@ public static class ConfirmPaymentCommandFromResourceAssembler
         long? requestedByUserId)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        return new ConfirmPaymentCommand(resource.ProviderPaymentId.Trim(), requestedByUserId);
+        return new ConfirmPaymentCommand(resource.PaymentId.Trim(), requestedByUserId);
     }
 }

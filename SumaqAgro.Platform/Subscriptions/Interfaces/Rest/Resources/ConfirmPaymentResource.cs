@@ -5,7 +5,7 @@ namespace SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Resources;
 /// <summary>
 ///     Confirm payment resource for the REST API.
 /// </summary>
-/// <param name="ProviderPaymentId">The payment id given by the provider, digits only.</param>
+/// <param name="PaymentId">The payment id given by the provider, digits only.</param>
 public record ConfirmPaymentResource(
-    [property: Required, RegularExpression(@"^\d{1,30}$")]
-    string ProviderPaymentId);
+    [param: Required(ErrorMessage = "Required"), RegularExpression("^[0-9]{1,30}$", ErrorMessage = "RegularExpression")]
+    string PaymentId);
