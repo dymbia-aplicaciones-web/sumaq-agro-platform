@@ -2,19 +2,19 @@ using SumaqAgro.Platform.Shared.Infrastructure.Pipeline.Middleware.Components;
 
 namespace SumaqAgro.Platform.Shared.Infrastructure.Pipeline.Middleware.Extensions;
 
+/// <summary>
+///     Middleware extensions.
+/// </summary>
 public static class MiddlewareExtensions
 {
-    public static IServiceCollection AddGlobalExceptionHandler(this IServiceCollection services)
+    /// <summary>
+    ///     Uses the global exception handler middleware.
+    /// </summary>
+    /// <param name="builder">The application builder.</param>
+    /// <returns>The application builder.</returns>
+    [Obsolete("Use app.UseExceptionHandler() with AddExceptionHandler<GlobalExceptionHandler>() instead.")]
+    public static IApplicationBuilder UseGlobalExceptionHandler(this IApplicationBuilder builder)
     {
-        services.AddProblemDetails();
-        services.AddExceptionHandler<GlobalExceptionHandler>();
-        return services;
-    }
-
-    public static IApplicationBuilder UseGlobalExceptionHandler(this IApplicationBuilder app)
-    {
-        app.UseExceptionHandler();
-        app.UseStatusCodePages();
-        return app;
+        return builder.UseMiddleware<GlobalExceptionHandlerMiddleware>();
     }
 }
