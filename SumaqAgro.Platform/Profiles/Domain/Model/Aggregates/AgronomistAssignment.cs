@@ -37,9 +37,10 @@ public partial class AgronomistAssignment : AggregateRoot
     ///     Initializes a new instance of the <see cref="AgronomistAssignment" /> aggregate from a command.
     /// </summary>
     /// <param name="command">The command carrying the data of the new assignment.</param>
-    public AgronomistAssignment(AssignAgronomistToPlotCommand command)
+    public AgronomistAssignment(AssignAgronomistToPlotCommand command, long producerUserId)
         : this(command.CooperativeId, command.AgronomistUserId, command.PlotId)
     {
+        ProducerUserId = producerUserId;
         AddDomainEvent(new AgronomistAssignedToPlotEvent(Id, AgronomistUserId, PlotId));
     }
 
@@ -61,6 +62,9 @@ public partial class AgronomistAssignment : AggregateRoot
     /// <summary>
     ///     Gets the field plot covered by the assignment.
     /// </summary>
+    public long ProducerUserId { get; private set; }
+    public void Deactivate() => Active = false;
+
     public long PlotId { get; private set; }
 
     /// <summary>
@@ -86,11 +90,13 @@ public partial class AgronomistAssignment : AggregateRoot
     /// <returns>The updated assignment.</returns>
     public AgronomistAssignment Reassign(long agronomistUserId, DateTime now)
     {
-        if (AgronomistUserId == agronomistUserId) return this;
+        if (AgronomistUserId == agronomistUserId && Active) return this;
+        if (agronomistUserId <= 0) throw new ArgumentException("Agronomist id must be positive.");
 
         History.Add(new AssignmentHistoryEntry(AgronomistUserId, AssignedAt, now));
         AgronomistUserId = agronomistUserId;
         AssignedAt = now;
+        Active = true;
         AddDomainEvent(new AgronomistAssignedToPlotEvent(Id, AgronomistUserId, PlotId));
         return this;
     }
