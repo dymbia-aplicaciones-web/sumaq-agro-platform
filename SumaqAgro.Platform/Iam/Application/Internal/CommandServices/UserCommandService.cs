@@ -65,6 +65,7 @@ public class UserCommandService(
         }
 
         // The identifier is only known after the insert, so the event is recorded afterwards
+        initialProfiles.Create(user.Id.Value, command.FirstName, command.LastName);
         user.RecordRegistration(command.FirstName, command.LastName);
         await unitOfWork.CompleteAsync(cancellationToken);
         if (command.Role == SumaqAgro.Platform.Iam.Domain.Model.ValueObjects.ERoles.Agronomist)

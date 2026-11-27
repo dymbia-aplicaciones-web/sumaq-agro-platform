@@ -1,3 +1,4 @@
+using SumaqAgro.Platform.Shared.Application.Internal.OutboundServices;
 using Microsoft.EntityFrameworkCore;
 using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
 using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
@@ -11,7 +12,7 @@ namespace SumaqAgro.Platform.Iam.Infrastructure.Persistence.EntityFrameworkCore.
 ///     Represents the user repository in the SumaqAgro platform.
 /// </summary>
 /// <param name="context">The <see cref="AppDbContext" /> to use.</param>
-public class UserRepository(AppDbContext context) : BaseRepository<User>(context), IUserRepository
+public class UserRepository(AppDbContext context, IAfterCommitActions actions) : BaseRepository<User>(context), IUserRepository
 {
     /// <inheritdoc />
     public async Task<User?> FindByEmailAsync(EmailAddress email, CancellationToken cancellationToken) =>
@@ -27,7 +28,7 @@ public class UserRepository(AppDbContext context) : BaseRepository<User>(context
 
     /// <inheritdoc />
     public async Task<IUserRegistrationTransaction> BeginRegistrationAsync(CancellationToken cancellationToken) =>
-        new UserRegistrationTransaction(await Context.Database.BeginTransactionAsync(cancellationToken));
+        new UserRegistrationTransaction(await Context.Database.BeginTransactionAsync(cancellationToken), actions);
 
     /// <inheritdoc />
     public void Detach(User user) => Context.Entry(user).State = EntityState.Detached;
