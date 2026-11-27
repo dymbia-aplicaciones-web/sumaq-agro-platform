@@ -86,6 +86,13 @@ public static class ModelBuilderExtensions
             .HasForeignKey(member => member.CooperativeId)
             .IsRequired();
 
+        builder.Entity<Profile>().Property(p => p.Dni).HasMaxLength(8);
+        builder.Entity<Profile>().Ignore(p => p.DomainEvents);
+        builder.Entity<Cooperative>().Property(c => c.InstitutionalEmail).HasMaxLength(150);
+        builder.Entity<Cooperative>().Property(c => c.LegalRepresentative).HasMaxLength(150);
+        builder.Entity<Cooperative>().Property(c => c.HeadquartersAddress).HasMaxLength(255);
+        builder.Entity<Cooperative>().Property(c => c.SwitchboardPhone).HasMaxLength(15);
+        builder.Entity<CooperativeMember>().Property(m => m.Active).HasDefaultValue(true);
         // AgronomistInvitation entity
         builder.Entity<AgronomistInvitation>().HasKey(invitation => invitation.Id);
         builder.Entity<AgronomistInvitation>().Property(invitation => invitation.Id)
@@ -111,6 +118,9 @@ public static class ModelBuilderExtensions
             .HasForeignKey(invitation => invitation.CooperativeId)
             .IsRequired();
 
+        builder.Entity<AgronomistInvitation>().Property(i => i.InvitationToken).IsRequired().HasMaxLength(36);
+        builder.Entity<AgronomistInvitation>().HasIndex(i => i.InvitationToken).IsUnique();
+        builder.Entity<AgronomistInvitation>().Property(i => i.AgronomistUserId);
         // AgronomistAssignment aggregate
         builder.Entity<AgronomistAssignment>().HasKey(assignment => assignment.Id);
         builder.Entity<AgronomistAssignment>().Property(assignment => assignment.Id)
@@ -125,6 +135,7 @@ public static class ModelBuilderExtensions
         builder.Entity<AgronomistAssignment>().Property(assignment => assignment.PlotId).IsRequired();
         builder.Entity<AgronomistAssignment>().HasIndex(assignment => assignment.CooperativeId);
 
+        builder.Entity<AgronomistAssignment>().Property(a => a.ProducerUserId);
         // A plot can only carry one active assignment at a time
         builder.Entity<AgronomistAssignment>().Property<long?>("ActivePlotId")
             .HasComputedColumnSql("CASE WHEN active THEN plot_id ELSE NULL END", true);
@@ -136,6 +147,9 @@ public static class ModelBuilderExtensions
             history.WithOwner().HasForeignKey("AssignmentId");
             history.Property<long>("Id").ValueGeneratedOnAdd();
             history.HasKey("Id");
+            history.Property(entry => entry.AgronomistUserId);
+            history.Property(entry => entry.AssignedAt);
+            history.Property(entry => entry.EndedAt);
         });
     }
 }
