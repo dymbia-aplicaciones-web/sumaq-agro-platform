@@ -113,6 +113,8 @@ public class Payment
     /// <returns>The completed payment.</returns>
     public Payment Complete(Subscription subscription, string? providerPaymentId = null)
     {
+        EnsurePending();
+        ArgumentNullException.ThrowIfNull(subscription);
         Status = EPaymentStatus.Completed;
         Subscription = subscription;
         ProviderPaymentId = providerPaymentId ?? ProviderPaymentId;
@@ -124,9 +126,15 @@ public class Payment
     /// </summary>
     /// <param name="providerPaymentId">The identifier the provider gave to the charge.</param>
     /// <returns>The failed payment.</returns>
-    public Payment Fail(string? providerPaymentId = null)
+    private void EnsurePending()
     {
-        Status = EPaymentStatus.Failed;
+        if (!IsPending) throw new InvalidOperationException("Only a pending payment can change its outcome.");
+    }
+
+    public Payment Reject(string? providerPaymentId = null)
+    {
+        EnsurePending();
+        Status = EPaymentStatus.Rejected;
         ProviderPaymentId = providerPaymentId ?? ProviderPaymentId;
         return this;
     }
