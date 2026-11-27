@@ -31,7 +31,7 @@ public class AgronomistInvitation
     /// </summary>
     /// <param name="command">The command carrying the data of the new invitation.</param>
     public AgronomistInvitation(InviteAgronomistCommand command)
-        : this(command.CooperativeId, command.Email.Trim().ToLowerInvariant())
+        : this(command.CooperativeId, new EmailAddress(command.Email).Address)
     {
     }
 
@@ -64,8 +64,14 @@ public class AgronomistInvitation
     ///     Marks the invitation as accepted.
     /// </summary>
     /// <returns>The updated invitation.</returns>
-    public AgronomistInvitation Accept()
+    public string InvitationToken { get; private set; } = Guid.NewGuid().ToString();
+    public long? AgronomistUserId { get; private set; }
+
+    public AgronomistInvitation Accept(long agronomistUserId)
     {
+        if (agronomistUserId <= 0) throw new ArgumentException("Agronomist id must be positive.");
+        if (Status != EInvitationStatus.Pending) throw new InvalidOperationException("Only pending invitations can be accepted.");
+        AgronomistUserId = agronomistUserId;
         Status = EInvitationStatus.Accepted;
         return this;
     }
