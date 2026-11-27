@@ -6,6 +6,9 @@ namespace SumaqAgro.Platform.Subscriptions.Domain.Model;
 public enum SubscriptionsError
 {
     None,
+    PlanMismatch,
+    ChargedAmountMismatch,
+    InvalidPayment,
     SubscriptionNotFound,
     PlanNotFound,
     PaymentNotFound,

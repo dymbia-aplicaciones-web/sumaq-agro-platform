@@ -14,9 +14,7 @@ public partial class Subscription : AggregateRoot
     /// <summary>
     ///     Parameterless constructor required by the persistence layer.
     /// </summary>
-    public Subscription() : this(0, EPlanCode.Seed, EBillingCycle.Monthly, default, default)
-    {
-    }
+    private Subscription() { }
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Subscription" /> aggregate.
@@ -29,6 +27,8 @@ public partial class Subscription : AggregateRoot
     public Subscription(long userId, EPlanCode planCode, EBillingCycle billingCycle, DateOnly startDate,
         DateOnly endDate)
     {
+        if (userId <= 0) throw new ArgumentException("User id must be positive.");
+        _ = new SubscriptionPeriod(startDate, endDate);
         UserId = userId;
         PlanCode = planCode;
         BillingCycle = billingCycle;
