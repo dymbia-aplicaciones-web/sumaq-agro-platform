@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+
 namespace SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 
 /// <summary>
@@ -8,6 +10,6 @@ namespace SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 ///     <see cref="AuthorizeAttribute" /> skips the authorization check when this attribute is present.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
-public class AllowAnonymousAttribute : Attribute
+public class AllowAnonymousAttribute : Attribute, IAllowAnonymous
 {
 }

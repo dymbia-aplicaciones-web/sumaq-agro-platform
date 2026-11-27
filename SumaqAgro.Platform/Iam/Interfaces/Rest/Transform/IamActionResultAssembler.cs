@@ -25,6 +25,8 @@ public static class IamActionResultAssembler
             IamError.UserNotFound => StatusCodes.Status404NotFound,
             IamError.RoleNotFound => StatusCodes.Status404NotFound,
             IamError.EmailAlreadyRegistered => StatusCodes.Status409Conflict,
+            IamError.InvalidPassword => StatusCodes.Status400BadRequest,
+            IamError.InvalidRegistrationData => StatusCodes.Status400BadRequest,
             IamError.InvalidCredentials => StatusCodes.Status401Unauthorized,
             IamError.InvalidPasswordResetToken => StatusCodes.Status400BadRequest,
             IamError.PasswordResetTokenExpired => StatusCodes.Status400BadRequest,

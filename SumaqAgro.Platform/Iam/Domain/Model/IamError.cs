@@ -13,6 +13,8 @@ public enum IamError
     UserNotFound,
     EmailAlreadyRegistered,
     InvalidCredentials,
+    InvalidPassword,
+    InvalidRegistrationData,
     RoleNotFound,
     InvalidPasswordResetToken,
     PasswordResetTokenExpired,

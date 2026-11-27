@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using SumaqAgro.Platform.Iam.Resources;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
@@ -12,23 +14,24 @@ namespace SumaqAgro.Platform.Iam.Interfaces.Rest.Resources;
 /// <param name="Roles">The single role requested during registration.</param>
 /// <param name="Profile">The initial profile data.</param>
 public record SignUpResource(
-    [property: Required, EmailAddress, StringLength(254)]
+    [param: Required(ErrorMessage = "Required"), EmailAddress(ErrorMessage = "EmailAddress"), StringLength(254, ErrorMessage = "StringLength")]
     string Email,
-    [property: Required, StringLength(72, MinimumLength = 8)]
+    [param: Required(ErrorMessage = "Required"), StringLength(72, MinimumLength = 8, ErrorMessage = "PasswordLength")]
     string Password,
-    [property: Required, MinLength(1), MaxLength(1)]
+    [param: Required(ErrorMessage = "Required"), MinLength(1, ErrorMessage = "RoleCount"), MaxLength(1, ErrorMessage = "RoleCount")]
     string[] Roles,
-    [property: Required]
+    [param: Required(ErrorMessage = "Required")]
     ProfileResource Profile) : IValidatableObject
 {
     /// <inheritdoc />
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (Encoding.UTF8.GetByteCount(Password) > 72)
-            yield return new ValidationResult("Use at most 72 UTF-8 bytes.", [nameof(Password)]);
+        var localizer = validationContext.GetService(typeof(IStringLocalizer<IamMessages>)) as IStringLocalizer<IamMessages>;
+        if (Encoding.UTF8.GetByteCount(Password ?? string.Empty) > 72)
+            yield return new ValidationResult(localizer?["PasswordBytes"].Value ?? "Use at most 72 UTF-8 bytes.", [nameof(Password)]);
 
-        if (RolesExtensions.ToRole(Roles.FirstOrDefault()) is null)
-            yield return new ValidationResult("Select a valid role.", [nameof(Roles)]);
+        if (RolesExtensions.ToRole(Roles?.FirstOrDefault()) is null)
+            yield return new ValidationResult(localizer?["InvalidRole"].Value ?? "Select a valid role.", [nameof(Roles)]);
     }
 
     /// <summary>

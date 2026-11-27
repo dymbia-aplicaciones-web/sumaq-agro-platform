@@ -21,4 +21,11 @@
     <data name="PasswordResetCompleted" xml:space="preserve">
         <value>La contraseña se actualizó correctamente.</value>
     </data>
+  <data name="Required" xml:space="preserve"><value>El campo {0} es obligatorio.</value></data>
+  <data name="EmailAddress" xml:space="preserve"><value>El campo {0} debe ser un correo válido.</value></data>
+  <data name="StringLength" xml:space="preserve"><value>El campo {0} debe contener como máximo {1} caracteres.</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>Usa entre {2} y {1} caracteres.</value></data>
+  <data name="RoleCount" xml:space="preserve"><value>Selecciona exactamente un rol.</value></data>
+  <data name="PasswordBytes" xml:space="preserve"><value>Usa como máximo 72 bytes UTF-8.</value></data>
+  <data name="InvalidRole" xml:space="preserve"><value>Selecciona un rol válido.</value></data>
 </root>

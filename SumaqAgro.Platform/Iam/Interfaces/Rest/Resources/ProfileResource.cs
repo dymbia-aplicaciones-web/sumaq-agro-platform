@@ -8,5 +8,5 @@ namespace SumaqAgro.Platform.Iam.Interfaces.Rest.Resources;
 /// <param name="FirstName">The given names of the account owner.</param>
 /// <param name="LastName">The family names of the account owner.</param>
 public record ProfileResource(
-    [property: Required, StringLength(100)] string FirstName,
-    [property: Required, StringLength(100)] string LastName);
+    [param: Required(ErrorMessage = "Required"), StringLength(100, ErrorMessage = "StringLength")] string FirstName,
+    [param: Required(ErrorMessage = "Required"), StringLength(100, ErrorMessage = "StringLength")] string LastName);

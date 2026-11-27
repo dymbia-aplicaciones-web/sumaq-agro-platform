@@ -52,6 +52,7 @@ public static class ModelBuilderExtensions
         builder.Entity<PasswordResetToken>()
             .HasOne<User>()
             .WithMany()
-            .HasForeignKey(token => token.UserId);
+            .HasForeignKey(token => token.UserId)
+            .HasConstraintName("f_k_password_reset_tokens__user_user_id");
     }
 }

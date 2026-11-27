@@ -8,9 +8,9 @@ namespace SumaqAgro.Platform.Iam.Interfaces.Rest.Resources;
 /// <param name="Token">The single use recovery token sent by email.</param>
 /// <param name="NewPassword">The new raw password.</param>
 public record ResetPasswordResource(
-    [property: Required, RegularExpression("^[A-Za-z0-9_-]{43}$")]
+    [param: Required(ErrorMessage = "Required"), StringLength(43, ErrorMessage = "StringLength")]
     string Token,
-    [property: Required, StringLength(72, MinimumLength = 8)]
+    [param: Required(ErrorMessage = "Required"), StringLength(72, ErrorMessage = "StringLength")]
     string NewPassword)
 {
     /// <summary>

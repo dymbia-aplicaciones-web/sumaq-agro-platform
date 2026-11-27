@@ -1,3 +1,5 @@
+using System.Text;
+
 using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
 using SumaqAgro.Platform.Iam.Application.CommandServices;
@@ -26,18 +28,26 @@ public class UserCommandService(
     IRoleRepository roleRepository,
     IUnitOfWork unitOfWork,
     IHashingService hashingService,
-    ITokenService tokenService)
+    ITokenService tokenService,
+    IInitialProfiles initialProfiles)
     : IUserCommandService
 {
     /// <inheritdoc />
     public async Task<Result<User>> Handle(SignUpCommand command, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(command.Email) || !Enum.IsDefined(command.Role))
+            return Result<User>.Failure(IamErrors.InvalidRegistrationData, IamError.InvalidRegistrationData);
+        if (string.IsNullOrWhiteSpace(command.Password) || command.Password.Length < 8 ||
+            Encoding.UTF8.GetByteCount(command.Password) > 72)
+            return Result<User>.Failure(IamErrors.InvalidPassword, IamError.InvalidPassword);
+        var email = new EmailAddress(command.Email);
+        if (await userRepository.ExistsByEmailAsync(email, cancellationToken))
+            return Result<User>.Failure(IamErrors.EmailAlreadyRegistered, IamError.EmailAlreadyRegistered);
         var role = await roleRepository.FindByNameAsync(command.Role, cancellationToken);
         if (role is null)
             return Result<User>.Failure(IamErrors.RoleNotFound, IamError.RoleNotFound);
 
-        var email = new EmailAddress(command.Email);
-        var user = new User(email, hashingService.Hash(command.Password));
+        var user = new User(email, hashingService.HashPassword(command.Password));
         user.GrantRole(role);
 
         await using var transaction = await userRepository.BeginRegistrationAsync(cancellationToken);
@@ -57,6 +67,8 @@ public class UserCommandService(
         // The identifier is only known after the insert, so the event is recorded afterwards
         user.RecordRegistration(command.FirstName, command.LastName);
         await unitOfWork.CompleteAsync(cancellationToken);
+        if (command.Role == SumaqAgro.Platform.Iam.Domain.Model.ValueObjects.ERoles.Agronomist)
+            await initialProfiles.AcceptAgronomistInvitationsAsync(user.Id.Value, user.Email, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Result<User>.Success(user);
@@ -66,8 +78,11 @@ public class UserCommandService(
     public async Task<Result<(User user, string token)>> Handle(SignInCommand command,
         CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(command.Email) || string.IsNullOrWhiteSpace(command.Password) ||
+            Encoding.UTF8.GetByteCount(command.Password) > 72)
+            return Result<(User, string)>.Failure(IamErrors.InvalidCredentials, IamError.InvalidCredentials);
         var user = await userRepository.FindByEmailAsync(new EmailAddress(command.Email), cancellationToken);
-        var passwordMatches = hashingService.Verify(command.Password, user?.PasswordHash);
+        var passwordMatches = hashingService.VerifyPassword(command.Password, user?.PasswordHash);
 
         if (user is null || !passwordMatches)
             return Result<(User, string)>.Failure(IamErrors.InvalidCredentials, IamError.InvalidCredentials);

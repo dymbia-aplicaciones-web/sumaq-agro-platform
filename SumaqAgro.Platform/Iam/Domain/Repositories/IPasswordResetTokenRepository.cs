@@ -1,4 +1,4 @@
-using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
+using SumaqAgro.Platform.Iam.Domain.Model.Entities;
 
 namespace SumaqAgro.Platform.Iam.Domain.Repositories;
 

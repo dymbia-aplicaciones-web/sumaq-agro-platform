@@ -21,6 +21,6 @@ public interface ITokenService
     ///     Validates a JWT token.
     /// </summary>
     /// <param name="token">The token to validate.</param>
-    /// <returns>The user id if the token is valid, null otherwise.</returns>
-    Task<long?> ValidateToken(string token);
+    /// <returns>The email subject if the token is valid, null otherwise.</returns>
+    Task<string?> ValidateToken(string token);
 }

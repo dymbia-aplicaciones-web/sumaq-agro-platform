@@ -8,9 +8,9 @@ namespace SumaqAgro.Platform.Iam.Interfaces.Rest.Resources;
 /// <param name="Email">The email used to sign in.</param>
 /// <param name="Password">The raw password.</param>
 public record SignInResource(
-    [property: Required, EmailAddress, StringLength(254)]
+    [param: Required(ErrorMessage = "Required"), EmailAddress(ErrorMessage = "EmailAddress"), StringLength(254, ErrorMessage = "StringLength")]
     string Email,
-    [property: Required]
+    [param: Required(ErrorMessage = "Required")]
     string Password)
 {
     /// <summary>

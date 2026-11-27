@@ -2,6 +2,6 @@ namespace SumaqAgro.Platform.Iam.Application.Internal.OutboundServices;
 
 public interface IHashingService
 {
-    string Hash(string password);
-    bool Verify(string password, string? hash);
+    string HashPassword(string password);
+    bool VerifyPassword(string password, string? passwordHash);
 }
