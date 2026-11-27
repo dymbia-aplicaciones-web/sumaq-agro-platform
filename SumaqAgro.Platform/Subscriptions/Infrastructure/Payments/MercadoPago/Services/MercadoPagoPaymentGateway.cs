@@ -8,154 +8,65 @@ using SumaqAgro.Platform.Subscriptions.Infrastructure.Payments.MercadoPago.Confi
 
 namespace SumaqAgro.Platform.Subscriptions.Infrastructure.Payments.MercadoPago.Services;
 
-/// <summary>
-///     Implementation of <see cref="IPaymentGateway" /> on top of Mercado Pago Checkout Pro.
-/// </summary>
-/// <remarks>
-///     Creates a preference for the plan being paid and reads the resulting payment back from the
-///     provider, so the outcome is never trusted from the browser or the notification.
-/// </remarks>
-public class MercadoPagoPaymentGateway : IPaymentGateway
+public class MercadoPagoPaymentGateway(HttpClient client, IOptions<MercadoPagoSettings> settings) : IPaymentGateway
 {
-    private readonly HttpClient _client;
-    private readonly ILogger<MercadoPagoPaymentGateway> _logger;
-    private readonly MercadoPagoSettings _settings;
+    private readonly MercadoPagoSettings _settings = settings.Value;
 
-    /// <summary>
-    ///     Initializes the adapter and validates that the access token is present.
-    /// </summary>
-    /// <param name="client">The typed HTTP client pointing at the Mercado Pago API.</param>
-    /// <param name="settings">The Mercado Pago settings.</param>
-    /// <param name="logger">The logger.</param>
-    public MercadoPagoPaymentGateway(HttpClient client, IOptions<MercadoPagoSettings> settings,
-        ILogger<MercadoPagoPaymentGateway> logger)
+    public async Task<CheckoutSession> CreateCheckout(CheckoutRequest checkout, CancellationToken ct)
     {
-        _client = client;
-        _logger = logger;
-        _settings = settings.Value;
-
-        if (!string.IsNullOrWhiteSpace(_settings.AccessToken))
-            _client.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", _settings.AccessToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<CheckoutSession> CreateCheckout(CheckoutRequest request,
-        CancellationToken cancellationToken)
-    {
-        EnsureConfigured();
-
         var preference = new Dictionary<string, object?>
         {
-            ["external_reference"] = request.Reference,
-            ["items"] = new[]
-            {
-                new
-                {
-                    title = request.Title,
-                    quantity = 1,
-                    unit_price = request.Amount,
-                    currency_id = request.Currency
-                }
-            }
+            ["external_reference"] = checkout.Reference,
+            ["items"] = new[] { new { id = checkout.Reference, title = checkout.Title, quantity = 1,
+                unit_price = checkout.Amount, currency_id = checkout.Currency } },
+            ["back_urls"] = new { success = _settings.ReturnUrl, pending = _settings.ReturnUrl, failure = _settings.ReturnUrl }
         };
+        if (_settings.ReturnUrl.StartsWith("https://", StringComparison.Ordinal)) preference["auto_return"] = "approved";
+        if (!string.IsNullOrWhiteSpace(_settings.NotificationUrl)) preference["notification_url"] = _settings.NotificationUrl;
+        using var request = new HttpRequestMessage(HttpMethod.Post, "checkout/preferences") { Content = JsonContent.Create(preference) };
+        request.Headers.TryAddWithoutValidation("X-Idempotency-Key", checkout.Reference);
+        var payload = await Read(request, false, ct);
+        if (payload is not { } document || ReadText(document, "id") is not { Length: > 0 } id || ReadUri(document, "init_point") is not { } url)
+            throw new PaymentGatewayUnavailableException("Mercado Pago returned an invalid preference.");
+        return new CheckoutSession(id, url, ReadUri(document, "sandbox_init_point"));
+    }
 
-        if (!string.IsNullOrWhiteSpace(_settings.ReturnUrl))
+    public async Task<ProviderPayment?> FindPayment(string providerPaymentId, CancellationToken ct)
+    {
+        if (providerPaymentId.Length is < 1 or > 30 || !providerPaymentId.All(char.IsAsciiDigit))
+            throw new ArgumentException("Provider payment ID must contain 1 to 30 digits.");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"v1/payments/{providerPaymentId}");
+        var payload = await Read(request, true, ct);
+        if (payload is not { } document || ReadText(document, "id") is not { Length: > 0 } id) return null;
+        decimal? amount = document.TryGetProperty("transaction_amount", out var value) &&
+            value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) ? number : null;
+        var status = ReadText(document, "status") switch
         {
-            preference["back_urls"] = new
-            {
-                success = _settings.ReturnUrl,
-                pending = _settings.ReturnUrl,
-                failure = _settings.ReturnUrl
-            };
-            preference["auto_return"] = "approved";
-        }
+            "approved" => EProviderPaymentStatus.Approved,
+            "rejected" or "cancelled" or "refunded" or "charged_back" => EProviderPaymentStatus.Rejected,
+            _ => EProviderPaymentStatus.Pending
+        };
+        return new ProviderPayment(id, ReadText(document, "external_reference"), status, amount, ReadText(document, "currency_id"));
+    }
 
-        if (!string.IsNullOrWhiteSpace(_settings.NotificationUrl))
-            preference["notification_url"] = _settings.NotificationUrl;
-
-        HttpResponseMessage response;
+    private async Task<JsonElement?> Read(HttpRequestMessage request, bool allowNotFound, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_settings.AccessToken)) throw new PaymentGatewayUnavailableException("Mercado Pago is not configured.");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.AccessToken);
         try
         {
-            response = await _client.PostAsJsonAsync("checkout/preferences", preference, cancellationToken);
+            using var response = await client.SendAsync(request, ct);
+            if (allowNotFound && response.StatusCode == HttpStatusCode.NotFound) return null;
+            if (!response.IsSuccessStatusCode) throw new PaymentGatewayUnavailableException($"Mercado Pago answered status {(int)response.StatusCode}.");
+            var payload = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+            return payload.ValueKind == JsonValueKind.Object ? payload : null;
         }
-        catch (HttpRequestException exception)
-        {
-            _logger.LogWarning(exception, "Mercado Pago could not be reached while creating a checkout.");
-            throw new PaymentGatewayUnavailableException("Mercado Pago could not be reached.");
-        }
-
-        if (!response.IsSuccessStatusCode)
-            throw new PaymentGatewayUnavailableException(
-                $"Mercado Pago rejected the checkout with status {(int)response.StatusCode}.");
-
-        var preferenceDocument = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-        var checkoutId = preferenceDocument.TryGetProperty("id", out var id) ? id.ToString() : string.Empty;
-        var checkoutUrl = ReadUri(preferenceDocument, "init_point")
-                          ?? throw new PaymentGatewayUnavailableException(
-                              "Mercado Pago did not return a checkout URL.");
-
-        return new CheckoutSession(checkoutId, checkoutUrl, ReadUri(preferenceDocument, "sandbox_init_point"));
+        catch (HttpRequestException) { throw new PaymentGatewayUnavailableException("Mercado Pago could not be reached."); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new PaymentGatewayUnavailableException("Mercado Pago timed out."); }
+        catch (JsonException) { throw new PaymentGatewayUnavailableException("Mercado Pago returned invalid JSON."); }
     }
 
-    /// <inheritdoc />
-    public async Task<ProviderPayment?> FindPayment(string providerPaymentId,
-        CancellationToken cancellationToken)
-    {
-        EnsureConfigured();
-
-        HttpResponseMessage response;
-        try
-        {
-            response = await _client.GetAsync($"v1/payments/{providerPaymentId}", cancellationToken);
-        }
-        catch (HttpRequestException exception)
-        {
-            _logger.LogWarning(exception, "Mercado Pago could not be reached while reading a payment.");
-            throw new PaymentGatewayUnavailableException("Mercado Pago could not be reached.");
-        }
-
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
-
-        if (!response.IsSuccessStatusCode)
-            throw new PaymentGatewayUnavailableException(
-                $"Mercado Pago answered the payment with status {(int)response.StatusCode}.");
-
-        var payment = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-        var status = payment.TryGetProperty("status", out var statusElement) ? statusElement.GetString() : null;
-        var reference = payment.TryGetProperty("external_reference", out var referenceElement)
-            ? referenceElement.GetString()
-            : null;
-        var amount = payment.TryGetProperty("transaction_amount", out var amountElement) &&
-                     amountElement.ValueKind == JsonValueKind.Number
-            ? amountElement.GetDecimal()
-            : (decimal?)null;
-        var currency = payment.TryGetProperty("currency_id", out var currencyElement)
-            ? currencyElement.GetString()
-            : null;
-
-        return new ProviderPayment(providerPaymentId, reference, ToStatus(status), amount, currency);
-    }
-
-    private void EnsureConfigured()
-    {
-        if (string.IsNullOrWhiteSpace(_settings.AccessToken))
-            throw new PaymentGatewayUnavailableException("Mercado Pago is not configured.");
-    }
-
-    private static Uri? ReadUri(JsonElement document, string propertyName) =>
-        document.TryGetProperty(propertyName, out var element) &&
-        Uri.TryCreate(element.GetString(), UriKind.Absolute, out var uri)
-            ? uri
-            : null;
-
-    private static EProviderPaymentStatus ToStatus(string? status) => status switch
-    {
-        "approved" => EProviderPaymentStatus.Approved,
-        "authorized" => EProviderPaymentStatus.Approved,
-        "pending" => EProviderPaymentStatus.Pending,
-        "in_process" => EProviderPaymentStatus.Pending,
-        "in_mediation" => EProviderPaymentStatus.Pending,
-        _ => EProviderPaymentStatus.Rejected
-    };
+    private static string? ReadText(JsonElement document, string name) => document.TryGetProperty(name, out var value) &&
+        value.ValueKind is JsonValueKind.String or JsonValueKind.Number ? value.ToString() : null;
+    private static Uri? ReadUri(JsonElement document, string name) => Uri.TryCreate(ReadText(document, name), UriKind.Absolute, out var uri) ? uri : null;
 }
