@@ -26,8 +26,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       Database__ApplyMigrations: "true"
       ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=sumaqagro;User ID=sumaqagro;Password=${SUMAQAGRO_DB_PASSWORD}"
-      Jwt__SigningKey: ${SUMAQAGRO_JWT_KEY:?Set SUMAQAGRO_JWT_KEY}
-      Subscriptions__DemoPayments__Enabled: "true"
+      TokenSettings__Secret: ${SUMAQAGRO_JWT_KEY:?Set SUMAQAGRO_JWT_KEY}
+      Subscriptions__DemoPayments__Enabled: ${SUMAQAGRO_DEMO_PAYMENTS_ENABLED:-false}
       Certification__PublicBaseUrl: http://localhost:8080
 
   frontend:
