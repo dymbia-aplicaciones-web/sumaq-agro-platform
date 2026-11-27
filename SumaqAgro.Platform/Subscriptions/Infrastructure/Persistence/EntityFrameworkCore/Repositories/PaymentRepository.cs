@@ -24,5 +24,15 @@ public class PaymentRepository(AppDbContext context) : BaseRepository<Payment>(c
     /// <inheritdoc />
     public async Task<Payment?> FindByReferenceAsync(string reference, CancellationToken cancellationToken) =>
         await Context.Set<Payment>()
+            .AsNoTracking()
             .SingleOrDefaultAsync(payment => payment.Reference == reference, cancellationToken);
+
+    public async Task<Payment?> FindByReferenceForUpdateAsync(string reference, CancellationToken cancellationToken)
+    {
+        if (Context.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("A transaction is required to lock a payment.");
+        return (await Context.Set<Payment>()
+            .FromSqlInterpolated($"SELECT * FROM payments WHERE reference = {reference} FOR UPDATE")
+            .ToListAsync(cancellationToken)).SingleOrDefault();
+    }
 }

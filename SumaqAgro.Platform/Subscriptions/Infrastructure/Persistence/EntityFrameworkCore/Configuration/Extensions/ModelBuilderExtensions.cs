@@ -25,11 +25,10 @@ public static class ModelBuilderExtensions
             .HasMaxLength(32);
         builder.Entity<Plan>().Property(plan => plan.MonthlyPrice).HasPrecision(10, 2).IsRequired();
         builder.Entity<Plan>().Property(plan => plan.AnnualPrice).HasPrecision(10, 2).IsRequired();
-        // The catalog is also seeded at startup by PlanCatalogReadyEventHandler; keeping the rows here
-        // means an existing database is not rewritten by this configuration
+        // Preserve historical Spring seed metadata; startup inserts only missing catalog entries.
         builder.Entity<Plan>().HasData(
-            new Plan(EPlanCode.Seed, 19m, 190m, 3, 0, 0),
-            new Plan(EPlanCode.CooperativePro, 149m, 1490m, 0, 100, 0),
+            new Plan(EPlanCode.Seed, 49m, 490m, 4, 0, 0),
+            new Plan(EPlanCode.CooperativePro, 189m, 1890m, 50, 50, 0),
             new Plan(EPlanCode.TechnicalAdvisor, 89m, 890m, 0, 0, 20));
 
         // Subscription aggregate
@@ -78,7 +77,7 @@ public static class ModelBuilderExtensions
             .HasMaxLength(16);
         builder.Entity<Payment>().Property(payment => payment.Status)
             .HasConversion(status => status.ToString().ToUpperInvariant(),
-                value => Enum.Parse<EPaymentStatus>(value, true))
+                value => value == "FAILED" ? EPaymentStatus.Rejected : Enum.Parse<EPaymentStatus>(value, true))
             .IsRequired()
             .HasMaxLength(16);
         builder.Entity<Payment>().Property(payment => payment.Amount).HasPrecision(10, 2).IsRequired();
