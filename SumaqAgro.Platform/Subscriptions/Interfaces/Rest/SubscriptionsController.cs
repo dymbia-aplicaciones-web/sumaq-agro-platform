@@ -1,79 +1,99 @@
+using System.Net.Mime;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
+using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
+using SumaqAgro.Platform.Shared.Resources.Errors;
+using SumaqAgro.Platform.Subscriptions.Application.CommandServices;
+using SumaqAgro.Platform.Subscriptions.Application.QueryServices;
 using SumaqAgro.Platform.Subscriptions.Domain.Model.Commands;
 using SumaqAgro.Platform.Subscriptions.Domain.Model.Queries;
-using SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Transform;
-using SumaqAgro.Platform.Shared.Application.Model;
 using SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Resources;
-using SumaqAgro.Platform.Shared.Domain.Model.Errors;
-using System.ComponentModel.DataAnnotations;
-using System.IdentityModel.Tokens.Jwt;
-using Microsoft.AspNetCore.Mvc;
-using SumaqAgro.Platform.Subscriptions.Application.Internal.OutboundServices;
-using SumaqAgro.Platform.Shared.Interfaces.Rest;
-using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
-using SumaqAgro.Platform.Subscriptions.Application.CommandServices;
-using SumaqAgro.Platform.Subscriptions.Domain.Model.Aggregates;
-using SumaqAgro.Platform.Subscriptions.Domain.Model.Entities;
-using SumaqAgro.Platform.Subscriptions.Application.QueryServices;
+using SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Transform;
 
 namespace SumaqAgro.Platform.Subscriptions.Interfaces.Rest;
 
+[Authorize]
 [ApiController]
-[Route("api/v1/subscriptions/me")]
-public sealed class SubscriptionsController(ISubscriptionsQueryService repository, ICheckoutService checkout,
-    ISubscriptionAccounts users, IConfiguration configuration, IWebHostEnvironment environment, ProblemDetailsFactory problems)
-    : ResultController(problems)
+[Route("api/v1/[controller]")]
+[Produces(MediaTypeNames.Application.Json)]
+[Tags("Subscriptions")]
+public class SubscriptionsController(
+    ISubscriptionCommandService subscriptionCommandService,
+    ISubscriptionQueryService subscriptionQueryService,
+    IPaymentQueryService paymentQueryService,
+    IStringLocalizer<ErrorMessages> errorLocalizer,
+    ProblemDetailsFactory problemDetailsFactory)
+    : ControllerBase
 {
-    [HttpGet]
-    [ProducesResponseType<SubscriptionResource>(200)]
-    [ProducesResponseType(204)]
-    public async Task<IActionResult> Get(CancellationToken ct)
+    private readonly IStringLocalizer<ErrorMessages> _errorLocalizer = errorLocalizer;
+    private readonly ProblemDetailsFactory _problemDetailsFactory = problemDetailsFactory;
+
+    /// <summary>
+    ///     Gets the subscription of the caller.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The subscription resource, or no content when the caller has none.</returns>
+    [HttpGet("me")]
+    [EndpointSummary("Get my subscription")]
+    [EndpointDescription("Gets the subscription of the authenticated account")]
+    [ProducesResponseType(typeof(SubscriptionResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> GetMySubscription(CancellationToken cancellationToken)
     {
-        var user = await CurrentUserAsync(ct);
-        if (user is null) return Unauthorized();
-        var subscription = await repository.FindSubscriptionAsync(new GetSubscriptionByUserIdQuery(user.Id), ct);
-        return subscription is null ? NoContent() : new JsonResult(SubscriptionResourceAssembler.ToResource(subscription));
+        if (HttpContext.GetAuthenticatedUser() is not { } account) return Unauthorized();
+
+        var subscription = await subscriptionQueryService.Handle(
+            new GetSubscriptionByUserIdQuery(account.Id.Value), cancellationToken);
+
+        return subscription is null
+            ? NoContent()
+            : Ok(SubscriptionResourceFromEntityAssembler.ToResourceFromEntity(subscription));
     }
 
-    [HttpGet("payments")]
-    [ProducesResponseType<PaymentResource[]>(200)]
-    public async Task<IActionResult> GetPayments(CancellationToken ct)
+    /// <summary>
+    ///     Gets the payment attempts of the caller.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The payment attempts of the caller.</returns>
+    [HttpGet("me/payments")]
+    [EndpointSummary("Get my payments")]
+    [EndpointDescription("Lists the payment attempts of the authenticated account")]
+    [ProducesResponseType(typeof(IEnumerable<PaymentResource>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyPayments(CancellationToken cancellationToken)
     {
-        var user = await CurrentUserAsync(ct);
-        if (user is null) return Unauthorized();
+        if (HttpContext.GetAuthenticatedUser() is not { } account) return Unauthorized();
 
-        var payments = await repository.ListPaymentsAsync(new GetPaymentsByUserIdQuery(user.Id), ct);
-        return new JsonResult(payments.Select(SubscriptionResourceAssembler.ToResource).ToArray());
+        var payments = await paymentQueryService.Handle(new GetPaymentsByUserIdQuery(account.Id.Value),
+            cancellationToken);
+
+        return Ok(payments.Select(PaymentResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
-    [HttpPost("cancel")]
-    [ProducesResponseType<SubscriptionResource>(200)]
-    [ProducesResponseType(404)]
-    public async Task<IActionResult> Cancel(CancellationToken ct)
+    /// <summary>
+    ///     Stops the renewal of the subscription of the caller.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The cancelled subscription.</returns>
+    [HttpPost("me/cancellation")]
+    [EndpointSummary("Cancel my subscription")]
+    [EndpointDescription("Stops the renewal of the subscription of the authenticated account")]
+    [ProducesResponseType(typeof(SubscriptionResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CancelMySubscription(CancellationToken cancellationToken)
     {
-        var user = await CurrentUserAsync(ct);
-        if (user is null) return Unauthorized();
+        if (HttpContext.GetAuthenticatedUser() is not { } account) return Unauthorized();
 
-        var result = await checkout.CancelAsync(new CancelSubscriptionCommand(user.Id), ct);
-        return Respond(result.Match(
-            subscription => Result<SubscriptionResource>.Success(SubscriptionResourceAssembler.ToResource(subscription)),
-            Result<SubscriptionResource>.Failure));
+        var result = await subscriptionCommandService.Handle(
+            new CancelSubscriptionCommand(account.Id.Value), cancellationToken);
+
+        return SubscriptionsActionResultAssembler.ToActionResultFromResult(
+            this,
+            result,
+            _errorLocalizer,
+            _problemDetailsFactory,
+            cancelled => Ok(SubscriptionResourceFromEntityAssembler.ToResourceFromEntity(cancelled))
+        );
     }
-
-    [HttpPost("checkout")]
-    [ProducesResponseType<PaymentResource>(201)]
-    public async Task<IActionResult> Pay(CheckoutResource resource, CancellationToken ct)
-    {
-        if (!configuration.GetValue("Subscriptions:DemoPayments:Enabled", environment.IsDevelopment()))
-            return NotFound();
-
-        var user = await CurrentUserAsync(ct);
-        if (user is null) return Unauthorized();
-        var result = await checkout.CheckoutAsync(SubscriptionResourceAssembler.ToCommand(user.Id, user.Role, resource), ct);
-        return result.DomainError.Type == EErrorType.Forbidden ? Forbid() : Respond(result.Match(payment => Result<PaymentResource>.Success(SubscriptionResourceAssembler.ToResource(payment)), Result<PaymentResource>.Failure), 201);
-    }
-
-    private Task<SubscriptionAccount?> CurrentUserAsync(CancellationToken ct) =>
-        User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value is { Length: > 0 } email
-            ? users.FindAsync(email, ct)
-            : Task.FromResult<SubscriptionAccount?>(null);
 }

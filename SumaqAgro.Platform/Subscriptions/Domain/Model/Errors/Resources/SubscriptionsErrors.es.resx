@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="Subscriptions.SubscriptionNotFound" xml:space="preserve">
+        <value>No se encontró la suscripción indicada.</value>
+    </data>
+    <data name="Subscriptions.PlanNotFound" xml:space="preserve">
+        <value>No se encontró el plan indicado.</value>
+    </data>
+    <data name="Subscriptions.PaymentNotFound" xml:space="preserve">
+        <value>No se encontró el pago indicado.</value>
+    </data>
+    <data name="Subscriptions.SubscriptionAlreadyCancelled" xml:space="preserve">
+        <value>La suscripción ya está cancelada.</value>
+    </data>
+    <data name="Subscriptions.PlanNotAvailable" xml:space="preserve">
+        <value>El rol no puede seleccionar este plan.</value>
+    </data>
+    <data name="Subscriptions.PaymentGatewayError" xml:space="preserve">
+        <value>No se pudo contactar a la pasarela de pagos.</value>
+    </data>
+    <data name="Subscriptions.CheckoutFailed" xml:space="preserve">
+        <value>No se pudo completar el checkout.</value>
+    </data>
+</root>
