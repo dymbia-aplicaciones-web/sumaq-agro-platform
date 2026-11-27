@@ -4,9 +4,10 @@ using SumaqAgro.Platform.Certification.Interfaces.Rest.Resources;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using System.IdentityModel.Tokens.Jwt;
-using SumaqAgro.Platform.Iam.Interfaces.Acl;
+using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using SumaqAgro.Platform.Profiles.Application.QueryServices;
+using SumaqAgro.Platform.Profiles.Domain.Model.Queries;
 using SumaqAgro.Platform.Certification.Application.CommandServices;
 using SumaqAgro.Platform.Certification.Domain.Model.Aggregates;
 using SumaqAgro.Platform.Certification.Application.QueryServices;
@@ -22,22 +23,21 @@ public sealed class HarvestBatchesController(ICertificationService commands, ICe
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery, BindRequired] long cooperativeId, [FromQuery] long? memberId,
-        [FromServices] IIamAccounts accounts, [FromServices] IProfilesQueryService profiles, CancellationToken ct)
+        [FromServices] ICooperativeQueryService cooperatives, CancellationToken ct)
     {
-        var email = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-        if (string.IsNullOrWhiteSpace(email) || await accounts.FindAsync(email, ct) is not { } account)
-            return Unauthorized();
+        if (HttpContext.GetAuthenticatedUser() is not { } account) return Unauthorized();
+        var accountId = account.Id.Value;
 
-        if (account.Role == "ROLE_COOPERATIVE_DIRECTOR")
+        if (account.HasRole(ERoles.CooperativeDirector))
         {
-            var cooperative = await profiles.FindCooperativeAsync(cooperativeId, ct);
-            if (cooperative?.ManagerUserId != account.Id) return Forbid();
+            var cooperative = await cooperatives.Handle(new GetCooperativeByIdQuery(cooperativeId), ct);
+            if (cooperative?.ManagerUserId != accountId) return StatusCode(StatusCodes.Status403Forbidden);
         }
-        else if (account.Role != "ROLE_FARMER" || memberId is null ||
-                 !(await profiles.ListMembershipsAsync(account.Id, ct))
-                     .Any(member => member.Id == memberId && member.CooperativeId == cooperativeId))
+        else if (!account.HasRole(ERoles.Farmer) || memberId is null ||
+                 !(await cooperatives.Handle(new GetCooperativeMembersByUserIdQuery(accountId), ct))
+                     .Any(member => member.Id.Value == memberId && member.CooperativeId.Value == cooperativeId))
         {
-            return Forbid();
+            return StatusCode(StatusCodes.Status403Forbidden);
         }
 
         var batches = await repository.ListBatchesAsync(cooperativeId, memberId, ct);
