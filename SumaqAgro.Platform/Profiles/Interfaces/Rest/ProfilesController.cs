@@ -1,123 +1,60 @@
-using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
 using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using SumaqAgro.Platform.Profiles.Application.CommandServices;
 using SumaqAgro.Platform.Profiles.Application.QueryServices;
+using SumaqAgro.Platform.Profiles.Application.Internal.OutboundServices;
 using SumaqAgro.Platform.Profiles.Domain.Model;
 using SumaqAgro.Platform.Profiles.Domain.Model.Queries;
 using SumaqAgro.Platform.Profiles.Interfaces.Rest.Resources;
 using SumaqAgro.Platform.Profiles.Interfaces.Rest.Transform;
 using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
 using SumaqAgro.Platform.Shared.Resources.Errors;
-
 namespace SumaqAgro.Platform.Profiles.Interfaces.Rest;
-
 [Authorize]
 [ApiController]
-[Route("api/v1/[controller]")]
-[Produces(MediaTypeNames.Application.Json)]
+[Route("api/v1/profiles")]
+[Produces("application/json")]
 [Tags("Profiles")]
-public class ProfilesController(
-    IProfileCommandService profileCommandService,
-    IProfileQueryService profileQueryService,
-    IStringLocalizer<ErrorMessages> errorLocalizer,
-    ProblemDetailsFactory problemDetailsFactory)
-    : ControllerBase
+public class ProfilesController(IProfileCommandService commands, IProfileQueryService queries, IExternalIamService iam, IStringLocalizer<ErrorMessages> errors, ProblemDetailsFactory problems) : ControllerBase
 {
-    private readonly IStringLocalizer<ErrorMessages> _errorLocalizer = errorLocalizer;
-    private readonly ProblemDetailsFactory _problemDetailsFactory = problemDetailsFactory;
+    private IActionResult Missing(ProfilesError code) => ProfilesActionResultAssembler.ToActionResultFromError(this, code, errors, problems);
 
-    /// <summary>
-    ///     Gets the profile of the given account, or the profile of the caller when no account is given.
-    /// </summary>
-    /// <remarks>
-    ///     The whole directory of users is never listed: only one profile, the caller own profile by default.
-    ///     The phone number is only shown to the owner.
-    /// </remarks>
-    /// <param name="userId">The IAM account whose profile is requested.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A list with the matching profile, or an empty list.</returns>
+    private async Task<ProfileResource> Resource(Domain.Model.Aggregates.Profile p, CancellationToken ct)
+    {
+        var owner = HttpContext.GetAuthenticatedUser()?.Id.Value == p.UserId;
+        return ProfileResourceFromEntityAssembler.ToResourceFromEntity(p, owner ? await iam.FetchEmailByUserId(p.UserId, ct) : null, owner);
+    }
     [HttpGet]
-    [EndpointSummary("Get profiles")]
-    [EndpointDescription("Returns the profile of the given user, or the profile of the caller")]
-    [ProducesResponseType(typeof(IEnumerable<ProfileResource>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetProfiles([FromQuery] long? userId, CancellationToken cancellationToken)
+    [EndpointSummary("Get the requested profile, or the caller's profile")]
+    [ProducesResponseType(typeof(ProfileResource[]), 200)]
+    public async Task<IActionResult> GetProfiles([FromQuery] long? userId, CancellationToken ct)
     {
-        var callerUserId = HttpContext.GetAuthenticatedUser()?.Id.Value;
-        var requested = userId ?? callerUserId;
-        if (requested is null) return Ok(Array.Empty<ProfileResource>());
-
-        var profile = await profileQueryService.Handle(new GetProfileByUserIdQuery(requested.Value),
-            cancellationToken);
-
-        return Ok(profile is null
-            ? []
-            : new[] { ProfileResourceFromEntityAssembler.ToResourceFromEntity(profile, callerUserId) });
+        var id = userId ?? HttpContext.GetAuthenticatedUser()!.Id.Value;
+        if (id <= 0) return BadRequest();
+        var p = await queries.Handle(new GetProfileByUserIdQuery(id), ct);
+        return Ok(p is null ? Array.Empty<ProfileResource>() : new[] { await Resource(p, ct) });
     }
-
-    /// <summary>
-    ///     Gets a profile by its identifier.
-    /// </summary>
-    /// <param name="profileId">The identifier of the profile.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The profile resource.</returns>
     [HttpGet("{profileId:long}")]
-    [EndpointSummary("Get a profile by its id")]
-    [EndpointDescription("Get a profile by its id")]
-    [ProducesResponseType(typeof(ProfileResource), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetProfileById([FromRoute] long profileId, CancellationToken cancellationToken)
+    [EndpointSummary("Get profile by its identifier")]
+    [ProducesResponseType(typeof(ProfileResource), 200)]
+    public async Task<IActionResult> Get(long profileId, CancellationToken ct)
     {
-        var callerUserId = HttpContext.GetAuthenticatedUser()?.Id.Value;
-        var profile = await profileQueryService.Handle(new GetProfileByIdQuery(profileId), cancellationToken);
-
-        return ProfilesActionResultAssembler.ToActionResultFromEntity(
-            this,
-            profile,
-            ProfilesError.ProfileNotFound,
-            _errorLocalizer,
-            _problemDetailsFactory,
-            found => Ok(ProfileResourceFromEntityAssembler.ToResourceFromEntity(found, callerUserId))
-        );
+        if (profileId <= 0) return BadRequest();
+        var p = await queries.Handle(new GetProfileByIdQuery(profileId), ct);
+        return p is null ? Missing(ProfilesError.ProfileNotFound) : Ok(await Resource(p, ct));
     }
-
-    /// <summary>
-    ///     Replaces the editable data of a profile.
-    /// </summary>
-    /// <param name="profileId">The identifier of the profile.</param>
-    /// <param name="resource">The new profile data.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The updated profile resource.</returns>
     [HttpPatch("{profileId:long}")]
-    [EndpointSummary("Update a profile")]
-    [EndpointDescription("Replaces the editable data of the profile of the caller")]
-    [ProducesResponseType(typeof(ProfileResource), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateProfile([FromRoute] long profileId,
-        [FromBody] UpdateProfileResource resource, CancellationToken cancellationToken)
+    [EndpointSummary("Update the caller's profile")]
+    [ProducesResponseType(typeof(ProfileResource), 200)]
+    public async Task<IActionResult> Update(long profileId, UpdateProfileResource resource, CancellationToken ct)
     {
-        var profile = await profileQueryService.Handle(new GetProfileByIdQuery(profileId), cancellationToken);
-        if (profile is null)
-            return ProfilesActionResultAssembler.ToActionResultFromError(this, ProfilesError.ProfileNotFound,
-                _errorLocalizer, _problemDetailsFactory);
-
-        var callerUserId = HttpContext.GetAuthenticatedUser()?.Id.Value;
-        if (callerUserId is null || callerUserId != profile.UserId)
-            return StatusCode(StatusCodes.Status403Forbidden);
-
-        var command = UpdateProfileCommandFromResourceAssembler.ToCommandFromResource(profile.UserId, resource);
-        var result = await profileCommandService.Handle(command, cancellationToken);
-
-        return ProfilesActionResultAssembler.ToActionResultFromResult(
-            this,
-            result,
-            _errorLocalizer,
-            _problemDetailsFactory,
-            updated => Ok(ProfileResourceFromEntityAssembler.ToResourceFromEntity(updated, callerUserId))
-        );
+        var p = await queries.Handle(new GetProfileByIdQuery(profileId), ct);
+        if (p is not null && p.UserId != HttpContext.GetAuthenticatedUser()!.Id.Value) return StatusCode(403);
+        var result = await commands.Handle(UpdateProfileCommandFromResourceAssembler.ToCommandFromResource(profileId, resource), ct);
+        if (result.IsFailure) return ProfilesActionResultAssembler.ToActionResultFromResult(this, result, errors, problems, value => Ok(value));
+        return Ok(await Resource(result.Value!, ct));
     }
 }
