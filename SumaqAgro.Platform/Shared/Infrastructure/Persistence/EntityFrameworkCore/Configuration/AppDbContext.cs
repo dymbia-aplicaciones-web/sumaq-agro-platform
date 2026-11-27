@@ -28,7 +28,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     {
         base.OnModelCreating(modelBuilder);
 
-// IAM Context
+        // IAM Context
         modelBuilder.ApplyIamConfiguration();
 
         // Profiles Context
@@ -39,6 +39,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         modelBuilder.ApplyFarmingConfiguration();
         modelBuilder.ApplyCropConfiguration();
+        modelBuilder.ApplyCertificationConfiguration();
         modelBuilder.ApplyCertificationConfiguration();
 
         // General Naming Convention for the database objects

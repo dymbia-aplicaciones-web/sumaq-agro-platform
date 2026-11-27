@@ -71,20 +71,6 @@ POST /api/v1/subscriptions/me/demo-payments with:
 
 Demo payments do not contact Mercado Pago and are disabled by default. Do not enable them in the deployed environment. The provider flow uses checkout-sessions and payment-confirmations under /api/v1/subscriptions/me.
 
-## Frontend handoff
-
-Start with the [integration guide](docs/integration/README.md), [Vue adapter changes](docs/integration/frontend-changes.md) and [exported OpenAPI](docs/integration/openapi.json). The inventory contains **78 operations in 63 routes**, excluding the optional demo operation. Existing Vue adapters still require the documented changes.
-
-For a standalone API, configure the frontend's SUMAQAGRO_API_PROXY_TARGET as http://127.0.0.1:5192. Its current default target is the Docker gateway on port 8080.
-
-## Verification
-
-```powershell
-dotnet run --project tests/SharedIam.Verification/SharedIam.Verification.csproj --no-restore --disable-build-servers -p:UseSharedCompilation=false
-node docs/integration/check-contracts.cjs
-```
-
-The current suite has **315 accumulated checks** for domain rules, HTTP flows, access, events, providers and OpenAPI. It runs in process with simulated persistence/providers; it does not contact MySQL, SMTP or payment services. Real MySQL, frontend and provider sandbox integration remain separate acceptance steps. See [verification and contract regeneration](docs/integration/verification.md).
 
 ## External services and deployment
 

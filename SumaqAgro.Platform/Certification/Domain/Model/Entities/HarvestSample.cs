@@ -6,7 +6,7 @@ public sealed class HarvestSample
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(weightKg);
-        Identifier = identifier;
+        Identifier = identifier.Trim();
         WeightKg = weightKg;
     }
 

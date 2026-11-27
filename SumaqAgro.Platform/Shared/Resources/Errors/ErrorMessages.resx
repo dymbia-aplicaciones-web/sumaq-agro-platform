@@ -341,6 +341,17 @@
 <data name="CropError.ConcurrentChange" xml:space="preserve"><value>The resource changed while processing the request.</value></data>
 <data name="CropError.ConcurrentChange.Detail" xml:space="preserve"><value>The resource changed while processing the request.</value></data>
 <data name="CropError.InternalServerError.Detail" xml:space="preserve"><value>The crop operation could not be completed.</value></data>
+    <data name="CertificationError.HarvestBatchNotFound..Detail" xml:space="preserve"><value>Harvest batch not found</value></data>
+    <data name="CertificationError.QualityCertificateNotFound..Detail" xml:space="preserve"><value>Quality certificate not found</value></data>
+    <data name="CertificationError.InvalidData..Detail" xml:space="preserve"><value>Invalid certification data</value></data>
+    <data name="CertificationError.MemberNotInCooperative..Detail" xml:space="preserve"><value>The member must be active in this cooperative</value></data>
+    <data name="CertificationError.PlotNotOwnedByMember..Detail" xml:space="preserve"><value>The plot must belong to an active member of this cooperative</value></data>
+    <data name="CertificationError.BatchRuleViolation..Detail" xml:space="preserve"><value>The batch state does not permit this operation</value></data>
+    <data name="CertificationError.CertificateRuleViolation..Detail" xml:space="preserve"><value>The certificate state does not permit this operation</value></data>
+    <data name="CertificationError.DuplicateBatch..Detail" xml:space="preserve"><value>A batch with this code already exists</value></data>
+    <data name="CertificationError.DuplicateCertificate..Detail" xml:space="preserve"><value>A certificate with this number or batch already exists</value></data>
+    <data name="CertificationError.ConcurrentChange..Detail" xml:space="preserve"><value>The resource changed concurrently</value></data>
+    <data name="CertificationError.CertificateRevoked..Detail" xml:space="preserve"><value>A revoked certificate cannot be downloaded</value></data>
     <data name="CertificationError.HarvestBatchNotFound" xml:space="preserve"><value>Harvest batch not found</value></data>
     <data name="CertificationError.HarvestBatchNotFound.Detail" xml:space="preserve"><value>Harvest batch not found</value></data>
     <data name="CertificationError.QualityCertificateNotFound" xml:space="preserve"><value>Quality certificate not found</value></data>

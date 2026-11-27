@@ -341,6 +341,17 @@
 <data name="CropError.ConcurrentChange" xml:space="preserve"><value>El recurso cambió mientras se procesaba la solicitud.</value></data>
 <data name="CropError.ConcurrentChange.Detail" xml:space="preserve"><value>El recurso cambió mientras se procesaba la solicitud.</value></data>
 <data name="CropError.InternalServerError.Detail" xml:space="preserve"><value>No se pudo completar la operación del cultivo.</value></data>
+    <data name="CertificationError.HarvestBatchNotFound..Detail" xml:space="preserve"><value>Lote de cosecha no encontrado</value></data>
+    <data name="CertificationError.QualityCertificateNotFound..Detail" xml:space="preserve"><value>Certificado de calidad no encontrado</value></data>
+    <data name="CertificationError.InvalidData..Detail" xml:space="preserve"><value>Datos de certificación no válidos</value></data>
+    <data name="CertificationError.MemberNotInCooperative..Detail" xml:space="preserve"><value>El socio debe estar activo en esta cooperativa</value></data>
+    <data name="CertificationError.PlotNotOwnedByMember..Detail" xml:space="preserve"><value>La parcela debe pertenecer a un socio activo de esta cooperativa</value></data>
+    <data name="CertificationError.BatchRuleViolation..Detail" xml:space="preserve"><value>El estado del lote no permite esta operación</value></data>
+    <data name="CertificationError.CertificateRuleViolation..Detail" xml:space="preserve"><value>El estado del certificado no permite esta operación</value></data>
+    <data name="CertificationError.DuplicateBatch..Detail" xml:space="preserve"><value>Ya existe un lote con este código</value></data>
+    <data name="CertificationError.DuplicateCertificate..Detail" xml:space="preserve"><value>Ya existe un certificado con este número o lote</value></data>
+    <data name="CertificationError.ConcurrentChange..Detail" xml:space="preserve"><value>El recurso cambió durante la operación</value></data>
+    <data name="CertificationError.CertificateRevoked..Detail" xml:space="preserve"><value>No se puede descargar un certificado revocado</value></data>
     <data name="CertificationError.HarvestBatchNotFound" xml:space="preserve"><value>Lote de cosecha no encontrado</value></data>
     <data name="CertificationError.HarvestBatchNotFound.Detail" xml:space="preserve"><value>Lote de cosecha no encontrado</value></data>
     <data name="CertificationError.QualityCertificateNotFound" xml:space="preserve"><value>Certificado de calidad no encontrado</value></data>
