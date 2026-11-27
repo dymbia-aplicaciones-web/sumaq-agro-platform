@@ -12,17 +12,16 @@ using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using AuthorizeAttribute = SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes.AuthorizeAttribute;
 using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
 namespace SumaqAgro.Platform.Certification.Interfaces.Rest;
-
 [ApiController, Authorize, Produces("application/json"), Tags("Certification")]
 [Route("api/v1/quality-certificates/{qualityCertificateId:long}/revocation")]
-public sealed class QualityCertificateRevocationsController(IQualityCertificateCommandService commands, IHarvestCertificationQueryService queries, CertificationAccess access, ProblemDetailsFactory problems) : ControllerBase
+public sealed class QualityCertificateRevocationsController(IQualityCertificateCommandService commands,IHarvestCertificationQueryService queries,CertificationAccess access,ProblemDetailsFactory problems) : ControllerBase
 {
     [HttpPost, EndpointSummary("Revoke a quality certificate")]
     [ProducesResponseType<QualityCertificateResource>(200)]
-    public async Task<IActionResult> Post(long qualityCertificateId, CancellationToken ct)
+    public async Task<IActionResult> Post(long qualityCertificateId,CancellationToken ct)
     {
-        var certificate = await queries.Handle(new GetQualityCertificateByIdQuery(qualityCertificateId), ct);
-        if (certificate is null || !await access.ManagesBatch(HttpContext.GetAuthenticatedUser(), certificate.HarvestBatchId, ct)) return NotFound();
-        return CertificationActionResultAssembler.ToActionResultFromResult(this, await commands.Handle(new RevokeQualityCertificateCommand(qualityCertificateId), ct), problems, c => Ok(QualityCertificateResourceFromEntityAssembler.ToResourceFromEntity(c)));
+        var certificate=await queries.Handle(new GetQualityCertificateByIdQuery(qualityCertificateId),ct);
+        if(certificate is null || !await access.ManagesBatch(HttpContext.GetAuthenticatedUser(),certificate.HarvestBatchId,ct)) return NotFound();
+        return CertificationActionResultAssembler.ToActionResultFromResult(this,await commands.Handle(new RevokeQualityCertificateCommand(qualityCertificateId),ct),problems,c => Ok(QualityCertificateResourceFromEntityAssembler.ToResourceFromEntity(c)));
     }
 }

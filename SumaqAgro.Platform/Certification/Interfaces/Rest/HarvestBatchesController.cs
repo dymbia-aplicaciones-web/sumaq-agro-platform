@@ -1,76 +1,57 @@
-using SumaqAgro.Platform.Certification.Interfaces.Rest.Transform;
-using SumaqAgro.Platform.Certification.Domain.Model.Queries;
-using SumaqAgro.Platform.Certification.Interfaces.Rest.Resources;
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
-using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
-using SumaqAgro.Platform.Profiles.Application.QueryServices;
-using SumaqAgro.Platform.Profiles.Domain.Model.Queries;
+using System.ComponentModel.DataAnnotations;
 using SumaqAgro.Platform.Certification.Application.CommandServices;
-using SumaqAgro.Platform.Certification.Domain.Model.Aggregates;
 using SumaqAgro.Platform.Certification.Application.QueryServices;
-using SumaqAgro.Platform.Shared.Interfaces.Rest;
+using SumaqAgro.Platform.Certification.Domain.Model;
+using SumaqAgro.Platform.Certification.Domain.Model.Commands;
+using SumaqAgro.Platform.Certification.Domain.Model.Queries;
+using SumaqAgro.Platform.Certification.Interfaces.Rest.Resources;
+using SumaqAgro.Platform.Certification.Interfaces.Rest.Transform;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
+using AuthorizeAttribute = SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes.AuthorizeAttribute;
 using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
-
 namespace SumaqAgro.Platform.Certification.Interfaces.Rest;
-
-[ApiController]
+[ApiController, Authorize, Produces("application/json"), Tags("Certification")]
 [Route("api/v1/harvest-batches")]
-public sealed class HarvestBatchesController(ICertificationService commands, ICertificationQueryService repository,
-    ProblemDetailsFactory problems) : ResultController(problems)
+public sealed class HarvestBatchesController(IHarvestBatchCommandService commands,IHarvestCertificationQueryService queries,CertificationAccess access,ProblemDetailsFactory problems) : ControllerBase
 {
-    [HttpGet]
-    public async Task<IActionResult> List([FromQuery, BindRequired] long cooperativeId, [FromQuery] long? memberId,
-        [FromServices] ICooperativeQueryService cooperatives, CancellationToken ct)
+    [HttpGet, EndpointSummary("Get harvest batches with their certificates")]
+    [ProducesResponseType<BatchEntryResource[]>(200)]
+    public async Task<IActionResult> List([FromQuery,BindRequired] long cooperativeId,CancellationToken ct)
     {
-        if (HttpContext.GetAuthenticatedUser() is not { } account) return Unauthorized();
-        var accountId = account.Id.Value;
-
-        if (account.HasRole(ERoles.CooperativeDirector))
+        if(cooperativeId <= 0) return BadRequest();
+        var user=HttpContext.GetAuthenticatedUser();
+        if(user is null) return Unauthorized();
+        IEnumerable<Domain.Model.Aggregates.HarvestBatch> batches;
+        if(await access.Directs(user,cooperativeId,ct)) batches=await queries.Handle(new GetAllHarvestBatchesByCooperativeIdQuery(cooperativeId),ct);
+        else
         {
-            var cooperative = await cooperatives.Handle(new GetCooperativeByIdQuery(cooperativeId), ct);
-            if (cooperative?.ManagerUserId != accountId) return StatusCode(StatusCodes.Status403Forbidden);
+            var ids=await access.MemberIds(user,cooperativeId,ct);
+            if(ids.Count == 0) return StatusCode(403);
+            batches=await queries.Handle(new GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery(cooperativeId,ids),ct);
         }
-        else if (!account.HasRole(ERoles.Farmer) || memberId is null ||
-                 !(await cooperatives.Handle(new GetCooperativeMembersByUserIdQuery(accountId), ct))
-                     .Any(member => member.Id.Value == memberId && member.CooperativeId.Value == cooperativeId))
+        var entries=new List<BatchEntryResource>();
+        foreach(var batch in batches)
         {
-            return StatusCode(StatusCodes.Status403Forbidden);
+            var certificate=await queries.Handle(new GetQualityCertificateByHarvestBatchIdQuery(batch.Id),ct);
+            entries.Add(new(HarvestBatchResourceFromEntityAssembler.ToResourceFromEntity(batch),certificate is null ? null : QualityCertificateResourceFromEntityAssembler.ToResourceFromEntity(certificate)));
         }
-
-        var batches = await repository.ListBatchesAsync(cooperativeId, memberId, ct);
-        return Ok(batches.Select(CertificationResourceAssembler.ToResource).ToArray());
+        return Ok(entries);
     }
-
-    [HttpPost]
+    [HttpPost, EndpointSummary("Register a harvest batch")]
     [ProducesResponseType<HarvestBatchResource>(201)]
-    public async Task<IActionResult> Register(RegisterBatch resource, CancellationToken ct) =>
-        Respond(CertificationResourceAssembler.ToResource(await commands.RegisterAsync(CertificationResourceAssembler.ToCommand(resource), ct), CertificationResourceAssembler.ToResource), 201);
-
-    [HttpGet("{harvestBatchId:long}")]
+    public async Task<IActionResult> Register(RegisterHarvestBatchResource resource,CancellationToken ct)
+    {
+        if(!await access.Directs(HttpContext.GetAuthenticatedUser(),resource.CooperativeId,ct)) return StatusCode(403);
+        if(!await access.PlotBelongsToMember(resource.CooperativeId,resource.MemberId,resource.PlotId,ct)) return CertificationActionResultAssembler.Error(this,CertificationError.PlotNotOwnedByMember,problems);
+        return CertificationActionResultAssembler.ToActionResultFromResult(this,await commands.Handle(RegisterHarvestBatchCommandFromResourceAssembler.ToCommandFromResource(resource),ct),problems,b => StatusCode(201,HarvestBatchResourceFromEntityAssembler.ToResourceFromEntity(b)));
+    }
+    [HttpGet("{harvestBatchId:long}"), EndpointSummary("Get a harvest batch")]
     [ProducesResponseType<HarvestBatchResource>(200)]
-    public async Task<IActionResult> Get(long harvestBatchId, CancellationToken ct) =>
-        Found((await repository.FindBatchAsync(new GetHarvestBatchByIdQuery(harvestBatchId), ct)) is { } model ? CertificationResourceAssembler.ToResource(model) : null, "HarvestBatch");
-
-    [HttpPost("{harvestBatchId:long}/weight")]
-    [ProducesResponseType<HarvestBatchResource>(200)]
-    public async Task<IActionResult> Weigh(long harvestBatchId, WeighBatch resource, CancellationToken ct) =>
-        Respond(CertificationResourceAssembler.ToResource(await commands.WeighAsync(CertificationResourceAssembler.ToCommand(harvestBatchId, resource), ct), CertificationResourceAssembler.ToResource));
-
-    [HttpPost("{harvestBatchId:long}/sample")]
-    [ProducesResponseType<HarvestBatchResource>(200)]
-    public async Task<IActionResult> Sample(long harvestBatchId, ExtractSample resource, CancellationToken ct) =>
-        Respond(CertificationResourceAssembler.ToResource(await commands.SampleAsync(CertificationResourceAssembler.ToCommand(harvestBatchId, resource), ct), CertificationResourceAssembler.ToResource));
-
-    [HttpPost("{harvestBatchId:long}/potato-calibers")]
-    [ProducesResponseType<HarvestBatchResource>(200)]
-    public async Task<IActionResult> Grade(long harvestBatchId, GradePotato resource, CancellationToken ct) =>
-        Respond(CertificationResourceAssembler.ToResource(await commands.GradeAsync(CertificationResourceAssembler.ToCommand(harvestBatchId, resource), ct), CertificationResourceAssembler.ToResource));
-
-    [HttpPost("{harvestBatchId:long}/coffee-cupping")]
-    [ProducesResponseType<HarvestBatchResource>(200)]
-    public async Task<IActionResult> Cup(long harvestBatchId, CupCoffee resource, CancellationToken ct) =>
-        Respond(CertificationResourceAssembler.ToResource(await commands.CupAsync(CertificationResourceAssembler.ToCommand(harvestBatchId, resource), ct), CertificationResourceAssembler.ToResource));
+    public async Task<IActionResult> Get(long harvestBatchId,CancellationToken ct)
+    {
+        var batch=await queries.Handle(new GetHarvestBatchByIdQuery(harvestBatchId),ct);
+        return batch is not null && await access.CanRead(HttpContext.GetAuthenticatedUser(),batch,ct) ? Ok(HarvestBatchResourceFromEntityAssembler.ToResourceFromEntity(batch)) : CertificationActionResultAssembler.Error(this,CertificationError.HarvestBatchNotFound,problems);
+    }
 }
