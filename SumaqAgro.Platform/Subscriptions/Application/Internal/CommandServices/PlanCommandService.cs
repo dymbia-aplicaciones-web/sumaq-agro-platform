@@ -17,8 +17,8 @@ public class PlanCommandService(IPlanRepository planRepository, IUnitOfWork unit
 {
     private static readonly Plan[] Catalog =
     [
-        new(EPlanCode.Seed, 19m, 190m, 3, 0, 0),
-        new(EPlanCode.CooperativePro, 149m, 1490m, 0, 100, 0),
+        new(EPlanCode.Seed, 49m, 490m, 4, 0, 0),
+        new(EPlanCode.CooperativePro, 189m, 1890m, 50, 50, 0),
         new(EPlanCode.TechnicalAdvisor, 89m, 890m, 0, 0, 20)
     ];
 
