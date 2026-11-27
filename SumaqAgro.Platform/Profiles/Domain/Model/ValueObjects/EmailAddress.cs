@@ -1,23 +1,13 @@
 namespace SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects;
-
-/// <summary>
-///     Represents the email address of a person in the Profiles bounded context.
-/// </summary>
-public sealed record EmailAddress
+public record EmailAddress
 {
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="EmailAddress" /> value object.
-    /// </summary>
-    /// <param name="value">The email address, normalized to lower case.</param>
     public EmailAddress(string value)
     {
-        Value = value.Trim().ToLowerInvariant();
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        value = value.Trim().ToLowerInvariant();
+        if (value.Length > 150 || !System.Text.RegularExpressions.Regex.IsMatch(value, @"^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")) throw new ArgumentException("Invalid email.");
+        Address = value;
     }
+    public string Address { get; }
 
-    /// <summary>
-    ///     Gets the normalized email address.
-    /// </summary>
-    public string Value { get; }
-
-    public override string ToString() => Value;
 }

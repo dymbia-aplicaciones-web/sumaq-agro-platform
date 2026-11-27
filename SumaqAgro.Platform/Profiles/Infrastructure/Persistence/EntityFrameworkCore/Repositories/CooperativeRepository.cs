@@ -15,6 +15,13 @@ namespace SumaqAgro.Platform.Profiles.Infrastructure.Persistence.EntityFramework
 public class CooperativeRepository(AppDbContext context)
     : BaseRepository<Cooperative>(context), ICooperativeRepository
 {
+    public Task<bool> ExistsByRucAsync(string ruc, long? exceptId, CancellationToken ct) =>
+        Context.Set<Cooperative>().AnyAsync(c => c.Ruc == ruc && (exceptId == null || c.Id != new CooperativeId(exceptId.Value)), ct);
+    public new Task<Cooperative?> FindByIdAsync(long id, CancellationToken cancellationToken = default) =>
+        Context.Set<Cooperative>().Include(c => c.Members).Include(c => c.Invitations).AsSplitQuery().SingleOrDefaultAsync(c => c.Id == new CooperativeId(id), cancellationToken);
+    public new Task<Cooperative?> FindByIdAsNoTrackingAsync(long id, CancellationToken cancellationToken = default) =>
+        Context.Set<Cooperative>().AsNoTracking().Include(c => c.Members).Include(c => c.Invitations).AsSplitQuery().SingleOrDefaultAsync(c => c.Id == new CooperativeId(id), cancellationToken);
+
     /// <inheritdoc />
     public async Task<bool> ExistsByIdAsync(long cooperativeId, CancellationToken cancellationToken) =>
         await Context.Set<Cooperative>()

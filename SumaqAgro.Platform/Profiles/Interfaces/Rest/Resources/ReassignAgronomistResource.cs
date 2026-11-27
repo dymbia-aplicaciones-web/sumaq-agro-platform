@@ -7,4 +7,4 @@ namespace SumaqAgro.Platform.Profiles.Interfaces.Rest.Resources;
 /// </summary>
 /// <param name="AgronomistUserId">The IAM account of the new agronomist.</param>
 public record ReassignAgronomistResource(
-    [property: Required, Range(1, long.MaxValue)] long AgronomistUserId);
+    [param: Required, Range(1, long.MaxValue, ErrorMessage = "Range")] long AgronomistUserId);

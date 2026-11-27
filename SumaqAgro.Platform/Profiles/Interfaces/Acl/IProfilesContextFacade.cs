@@ -5,6 +5,15 @@ namespace SumaqAgro.Platform.Profiles.Interfaces.Acl;
 /// </summary>
 public interface IProfilesContextFacade
 {
+    Task<long> CreateProfile(long userId, string firstName, string lastName, CancellationToken ct);
+    Task<long?> FetchAgronomistUserIdByPlotId(long plotId, CancellationToken ct);
+    Task<bool> IsMemberOfCooperative(long cooperativeId, string dni, CancellationToken ct);
+    Task<bool> ManagesCooperativeMember(long directorId, long cooperativeId, long memberId, CancellationToken ct);
+    Task<string?> FetchPhoneNumberByUserId(long userId, CancellationToken ct);
+    Task<bool> ManagesCooperative(long userId, long cooperativeId, CancellationToken ct);
+    Task<bool> IsActiveMemberOfCooperative(long cooperativeId, long memberId, CancellationToken ct);
+    Task<long> FetchUserIdOfActiveCooperativeMember(long cooperativeId, long memberId, CancellationToken ct);
+    Task<IReadOnlyCollection<long>> FetchActiveMemberIdsByUserIdAndCooperativeId(long userId, long cooperativeId, CancellationToken ct);
     Task AcceptAgronomistInvitations(long userId, string email, CancellationToken cancellationToken);
     /// <summary>
     ///     Tells whether a member belongs to a cooperative.

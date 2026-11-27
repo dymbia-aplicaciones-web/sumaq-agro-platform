@@ -7,6 +7,17 @@ namespace SumaqAgro.Platform.Profiles.Domain.Model.Errors;
 /// </summary>
 public static class ProfilesErrors
 {
+    public static readonly Error DuplicateProfile = Error.Conflict("Profiles.DuplicateProfile", "A profile for this user already exists.");
+    public static readonly Error InvalidData = Error.Validation("Profiles.InvalidData", "The profile data is invalid.");
+    public static readonly Error CooperativeProRequired = Error.Validation("Profiles.CooperativeProRequired", "A current Cooperative Pro subscription is required.");
+    public static readonly Error MemberQuotaExceeded = Error.Validation("Profiles.MemberQuotaExceeded", "The cooperative reached its member quota.");
+    public static readonly Error MemberAccountNotFound = Error.Validation("Profiles.MemberAccountNotFound", "No producer account uses this email.");
+    public static readonly Error MemberAlreadyLinked = Error.Conflict("Profiles.MemberAlreadyLinked", "The member is already linked to an account.");
+    public static readonly Error InvalidAgronomist = Error.Validation("Profiles.InvalidAgronomist", "The user is not registered as an agronomist.");
+    public static readonly Error AgronomistNotInTeam = Error.Validation("Profiles.AgronomistNotInTeam", "The agronomist is not part of the technical team.");
+    public static readonly Error PlotOwnerNotMember = Error.Validation("Profiles.PlotOwnerNotMember", "The plot owner is not an active member of the cooperative.");
+    public static readonly Error FieldPlotNotFound = Error.NotFound("Profiles.FieldPlotNotFound", "The field plot was not found.");
+    public static readonly Error AdvisorPlanRequired = Error.Validation("Profiles.AdvisorPlanRequired", "A current Technical Advisor subscription is required.");
     public static readonly Error ProfileNotFound =
         Error.NotFound("Profiles.ProfileNotFound", "The specified profile was not found.");
 
@@ -38,9 +49,6 @@ public static class ProfilesErrors
         Error.Conflict("Profiles.AdvisorPlotQuotaExceeded",
             "The agronomist has reached the active plot assignment limit.");
 
-    public static readonly Error AdvisorPlanRequired =
-        Error.Forbidden("Profiles.AdvisorPlotQuotaExceeded",
-            "A current Technical Advisor subscription is required.");
 
     public static readonly Error NotCooperativeDirector =
         Error.Forbidden("Profiles.NotCooperativeDirector",

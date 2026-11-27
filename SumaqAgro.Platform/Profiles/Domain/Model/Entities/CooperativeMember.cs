@@ -11,9 +11,7 @@ public class CooperativeMember
     /// <summary>
     ///     Parameterless constructor required by the persistence layer.
     /// </summary>
-    public CooperativeMember() : this(0, string.Empty, string.Empty, string.Empty, string.Empty, default)
-    {
-    }
+    private CooperativeMember() { Dni = string.Empty; Name = null!; Community = string.Empty; }
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="CooperativeMember" /> entity.
@@ -29,7 +27,8 @@ public class CooperativeMember
         DateOnly joinedAt, long? userId = null)
     {
         CooperativeId = cooperativeId;
-        Dni = dni;
+        Dni = new ValueObjects.Dni(dni).Value;
+        if (userId is <= 0) throw new ArgumentException("User id must be positive.");
         Name = new PersonName(firstName, lastName);
         Community = community;
         JoinedAt = joinedAt;
@@ -59,6 +58,9 @@ public class CooperativeMember
     /// <summary>
     ///     Gets the IAM account linked to the member, when it exists.
     /// </summary>
+    public bool Active { get; private set; } = true;
+    public void Deactivate() => Active = false;
+
     public long? UserId { get; private set; }
 
     /// <summary>
@@ -98,6 +100,8 @@ public class CooperativeMember
     /// <returns>The updated member.</returns>
     public CooperativeMember LinkAccount(long userId)
     {
+        if (!Active || UserId is not null) throw new InvalidOperationException("The member is inactive or already linked.");
+        if (userId <= 0) throw new ArgumentException("User id must be positive.");
         UserId = userId;
         return this;
     }

@@ -1,16 +1,14 @@
 namespace SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects;
-
-/// <summary>
-///     Represents the name of a person.
-/// </summary>
-/// <param name="FirstName">The given names.</param>
-/// <param name="LastName">The family names.</param>
-public record PersonName(string FirstName, string LastName)
+public record PersonName
 {
-    /// <summary>
-    ///     Gets the full name, with the given and family names separated by a space.
-    /// </summary>
-    public string FullName => $"{FirstName} {LastName}".Trim();
-
-    public override string ToString() => FullName;
+    public PersonName(string firstName, string lastName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(lastName);
+        FirstName = firstName.Trim(); LastName = lastName.Trim();
+        if (FirstName.Length > 100 || LastName.Length > 100) throw new ArgumentException("Names must contain at most 100 characters.");
+    }
+    public string FirstName { get; }
+    public string LastName { get; }
+    public string FullName => $"{FirstName} {LastName}";
 }

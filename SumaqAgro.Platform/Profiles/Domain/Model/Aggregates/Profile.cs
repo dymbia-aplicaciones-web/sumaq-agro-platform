@@ -16,9 +16,7 @@ public partial class Profile : AggregateRoot
     /// <summary>
     ///     Parameterless constructor required by the persistence layer.
     /// </summary>
-    public Profile() : this(0, string.Empty, string.Empty)
-    {
-    }
+    private Profile() { Name = null!; }
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Profile" /> aggregate.
@@ -29,7 +27,7 @@ public partial class Profile : AggregateRoot
     public Profile(long userId, string firstName, string lastName)
     {
         UserId = userId;
-        Name = new PersonName(firstName.Trim(), lastName.Trim());
+        Name = new PersonName(firstName, lastName);
     }
 
     /// <summary>
@@ -68,6 +66,8 @@ public partial class Profile : AggregateRoot
     /// <summary>
     ///     Gets the phone number of the profile owner, when given.
     /// </summary>
+    public string? Dni { get; private set; }
+
     public string? PhoneNumber { get; private set; }
 
     /// <summary>
@@ -87,9 +87,10 @@ public partial class Profile : AggregateRoot
     /// <returns>The updated profile.</returns>
     public Profile Update(UpdateProfileCommand command)
     {
-        Name = new PersonName(command.FirstName.Trim(), command.LastName.Trim());
-        PhoneNumber = string.IsNullOrWhiteSpace(command.PhoneNumber) ? null : command.PhoneNumber.Trim();
-        PhotoUrl = command.PhotoUrl;
+        Name = new PersonName(command.FirstName, command.LastName);
+        PhoneNumber = string.IsNullOrWhiteSpace(command.PhoneNumber) ? null : new PhoneNumber(command.PhoneNumber).Value;
+        if (command.PhotoUrl is not null) PhotoUrl = string.IsNullOrWhiteSpace(command.PhotoUrl) ? null : command.PhotoUrl.Trim();
+        if (command.Dni is not null) Dni = command.Dni.Length == 0 ? null : new ValueObjects.Dni(command.Dni).Value;
         if (Enum.TryParse<EPreferredLanguage>(command.Language, true, out var language))
             PreferredLanguage = language;
 

@@ -6,6 +6,17 @@ namespace SumaqAgro.Platform.Profiles.Domain.Model;
 public enum ProfilesError
 {
     None,
+    DuplicateProfile,
+    InvalidData,
+    CooperativeProRequired,
+    MemberQuotaExceeded,
+    MemberAccountNotFound,
+    MemberAlreadyLinked,
+    InvalidAgronomist,
+    AgronomistNotInTeam,
+    PlotOwnerNotMember,
+    FieldPlotNotFound,
+    AdvisorPlanRequired,
     ProfileNotFound,
     CooperativeNotFound,
     AgronomistAssignmentNotFound,

@@ -9,6 +9,6 @@ namespace SumaqAgro.Platform.Profiles.Interfaces.Rest.Resources;
 /// <param name="AgronomistUserId">The IAM account of the agronomist.</param>
 /// <param name="PlotId">The field plot to cover.</param>
 public record AssignAgronomistToPlotResource(
-    [property: Range(1, long.MaxValue)] long CooperativeId,
-    [property: Range(1, long.MaxValue)] long AgronomistUserId,
-    [property: Range(1, long.MaxValue)] long PlotId);
+    [param: Range(1, long.MaxValue, ErrorMessage = "Range")] long CooperativeId,
+    [param: Range(1, long.MaxValue, ErrorMessage = "Range")] long AgronomistUserId,
+    [param: Range(1, long.MaxValue, ErrorMessage = "Range")] long PlotId);

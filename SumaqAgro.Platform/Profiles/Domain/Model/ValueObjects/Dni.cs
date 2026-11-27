@@ -1,16 +1,13 @@
 namespace SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects;
-
-public sealed record Dni
+public record Dni
 {
-    public const string Pattern = @"^\s*[0-9]{8}\s*$";
-
     public Dni(string value)
     {
-        var normalized = value.Trim();
-        if (normalized.Length != 8 || !normalized.All(char.IsAsciiDigit))
-            throw new ArgumentException("Expected exactly 8 digits.", nameof(value));
-        Value = normalized;
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        value = value.Trim();
+        if (value.Length != 8 || !value.All(char.IsAsciiDigit)) throw new ArgumentException("Invalid Dni.");
+        Value = value;
     }
-
     public string Value { get; }
+    public const string Pattern = "^[0-9]{8}$";
 }
