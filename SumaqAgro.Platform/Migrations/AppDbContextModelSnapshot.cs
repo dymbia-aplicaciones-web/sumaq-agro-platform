@@ -671,7 +671,7 @@ namespace SumaqAgro.Platform.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("i_x_password_reset_tokens_user_id");
 
-                    b.ToTable("password_reset_tokens", (string)null);
+                    b.ToTable("password_reset_tokens");
                 });
 
             modelBuilder.Entity("SumaqAgro.Platform.Iam.Domain.Model.Aggregates.User", b =>
@@ -680,6 +680,10 @@ namespace SumaqAgro.Platform.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -693,11 +697,9 @@ namespace SumaqAgro.Platform.Migrations
                         .HasColumnType("varchar(60)")
                         .HasColumnName("password_hash");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("varchar(32)")
-                        .HasColumnName("role");
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("Id")
                         .HasName("p_k_users");
@@ -706,7 +708,30 @@ namespace SumaqAgro.Platform.Migrations
                         .IsUnique()
                         .HasDatabaseName("i_x_users_email");
 
-                    b.ToTable("users", (string)null);
+                    b.ToTable("users");
+                });
+
+            modelBuilder.Entity("SumaqAgro.Platform.Iam.Domain.Model.Entities.Role", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_roles");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_roles_name");
+
+                    b.ToTable("roles");
                 });
 
             modelBuilder.Entity("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.AgronomistAssignment", b =>
@@ -739,9 +764,17 @@ namespace SumaqAgro.Platform.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("cooperative_id");
 
+                    b.Property<DateTimeOffset?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
+
                     b.Property<long>("PlotId")
                         .HasColumnType("bigint")
                         .HasColumnName("plot_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("Id")
                         .HasName("p_k_agronomist_assignments");
@@ -769,6 +802,10 @@ namespace SumaqAgro.Platform.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("business_name");
 
+                    b.Property<DateTimeOffset?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
+
                     b.Property<long>("ManagerUserId")
                         .HasColumnType("bigint")
                         .HasColumnName("manager_user_id");
@@ -784,6 +821,10 @@ namespace SumaqAgro.Platform.Migrations
                         .HasMaxLength(11)
                         .HasColumnType("varchar(11)")
                         .HasColumnName("ruc");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("Id")
                         .HasName("p_k_cooperatives");
@@ -802,17 +843,9 @@ namespace SumaqAgro.Platform.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("first_name");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("last_name");
+                    b.Property<DateTimeOffset?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
 
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(15)
@@ -828,6 +861,10 @@ namespace SumaqAgro.Platform.Migrations
                         .HasMaxLength(2)
                         .HasColumnType("varchar(2)")
                         .HasColumnName("preferred_language");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
 
                     b.Property<long>("UserId")
                         .HasColumnType("bigint")
@@ -902,21 +939,9 @@ namespace SumaqAgro.Platform.Migrations
                         .HasColumnType("varchar(8)")
                         .HasColumnName("dni");
 
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("first_name");
-
                     b.Property<DateTime>("JoinedAt")
                         .HasColumnType("date")
                         .HasColumnName("joined_at");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("last_name");
 
                     b.Property<long?>("UserId")
                         .HasColumnType("bigint")
@@ -1097,6 +1122,25 @@ namespace SumaqAgro.Platform.Migrations
                         });
                 });
 
+            modelBuilder.Entity("user_roles", b =>
+                {
+                    b.Property<long>("RolesId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("roles_id");
+
+                    b.Property<long>("UsersId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("users_id");
+
+                    b.HasKey("RolesId", "UsersId")
+                        .HasName("p_k_user_roles");
+
+                    b.HasIndex("UsersId")
+                        .HasDatabaseName("i_x_user_roles_users_id");
+
+                    b.ToTable("user_roles");
+                });
+
             modelBuilder.Entity("SumaqAgro.Platform.Certification.Domain.Model.Aggregates.QualityCertificate", b =>
                 {
                     b.HasOne("SumaqAgro.Platform.Certification.Domain.Model.Aggregates.HarvestBatch", null)
@@ -1175,12 +1219,12 @@ namespace SumaqAgro.Platform.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("f_k_password_reset_tokens_users_user_id");
+                        .HasConstraintName("f_k_password_reset_tokens__user_user_id");
                 });
 
             modelBuilder.Entity("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.AgronomistAssignment", b =>
                 {
-                    b.OwnsMany("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.AssignmentHistoryEntry", "History", b1 =>
+                    b.OwnsMany("SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects.AssignmentHistoryEntry", "History", b1 =>
                         {
                             b1.Property<long>("Id")
                                 .ValueGeneratedOnAdd()
@@ -1221,18 +1265,42 @@ namespace SumaqAgro.Platform.Migrations
 
             modelBuilder.Entity("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.Profile", b =>
                 {
-                    b.HasOne("SumaqAgro.Platform.Iam.Domain.Model.Aggregates.User", null)
-                        .WithOne()
-                        .HasForeignKey("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.Profile", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_profiles_users_user_id");
+                    b.OwnsOne("SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects.PersonName", "Name", b1 =>
+                        {
+                            b1.Property<long>("Id")
+                                .HasColumnType("bigint")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("FirstName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("first_name");
+
+                            b1.Property<string>("LastName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("last_name");
+
+                            b1.HasKey("Id")
+                                .HasName("p_k_profiles");
+
+                            b1.ToTable("profiles");
+
+                            b1.WithOwner()
+                                .HasForeignKey("Id")
+                                .HasConstraintName("f_k_profiles_profiles_id");
+                        });
+
+                    b.Navigation("Name")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SumaqAgro.Platform.Profiles.Domain.Model.Entities.AgronomistInvitation", b =>
                 {
                     b.HasOne("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.Cooperative", null)
-                        .WithMany()
+                        .WithMany("Invitations")
                         .HasForeignKey("CooperativeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
@@ -1242,11 +1310,42 @@ namespace SumaqAgro.Platform.Migrations
             modelBuilder.Entity("SumaqAgro.Platform.Profiles.Domain.Model.Entities.CooperativeMember", b =>
                 {
                     b.HasOne("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.Cooperative", null)
-                        .WithMany()
+                        .WithMany("Members")
                         .HasForeignKey("CooperativeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("f_k_cooperative_members_cooperatives_cooperative_id");
+
+                    b.OwnsOne("SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects.PersonName", "Name", b1 =>
+                        {
+                            b1.Property<long>("Id")
+                                .HasColumnType("bigint")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("FirstName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("first_name");
+
+                            b1.Property<string>("LastName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("varchar(100)")
+                                .HasColumnName("last_name");
+
+                            b1.HasKey("Id")
+                                .HasName("p_k_cooperative_members");
+
+                            b1.ToTable("cooperative_members");
+
+                            b1.WithOwner()
+                                .HasForeignKey("Id")
+                                .HasConstraintName("f_k_cooperative_members_cooperative_members_id");
+                        });
+
+                    b.Navigation("Name")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SumaqAgro.Platform.Subscriptions.Domain.Model.Aggregates.Subscription", b =>
@@ -1257,13 +1356,6 @@ namespace SumaqAgro.Platform.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("f_k_subscriptions__plan_plan_code");
-
-                    b.HasOne("SumaqAgro.Platform.Iam.Domain.Model.Aggregates.User", null)
-                        .WithOne()
-                        .HasForeignKey("SumaqAgro.Platform.Subscriptions.Domain.Model.Aggregates.Subscription", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_subscriptions_users_user_id");
                 });
 
             modelBuilder.Entity("SumaqAgro.Platform.Subscriptions.Domain.Model.Entities.Payment", b =>
@@ -1280,14 +1372,31 @@ namespace SumaqAgro.Platform.Migrations
                         .HasForeignKey("SubscriptionId")
                         .HasConstraintName("f_k_payments_subscriptions_subscription_id");
 
-                    b.HasOne("SumaqAgro.Platform.Iam.Domain.Model.Aggregates.User", null)
+                    b.Navigation("Subscription");
+                });
+
+            modelBuilder.Entity("user_roles", b =>
+                {
+                    b.HasOne("SumaqAgro.Platform.Iam.Domain.Model.Entities.Role", null)
                         .WithMany()
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("RolesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("f_k_payments_users_user_id");
+                        .HasConstraintName("f_k_user_roles_roles_roles_id");
 
-                    b.Navigation("Subscription");
+                    b.HasOne("SumaqAgro.Platform.Iam.Domain.Model.Aggregates.User", null)
+                        .WithMany()
+                        .HasForeignKey("UsersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_user_roles_users_users_id");
+                });
+
+            modelBuilder.Entity("SumaqAgro.Platform.Profiles.Domain.Model.Aggregates.Cooperative", b =>
+                {
+                    b.Navigation("Invitations");
+
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

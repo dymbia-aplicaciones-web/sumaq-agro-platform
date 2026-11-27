@@ -1,3 +1,6 @@
+using SumaqAgro.Platform.Iam.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
+using SumaqAgro.Platform.Profiles.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
+using SumaqAgro.Platform.Subscriptions.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration.ValueConverters;
 using Microsoft.EntityFrameworkCore;
 using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
@@ -21,7 +24,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // Bounded contexts still carrying IEntityTypeConfiguration classes
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // IAM Context
+        modelBuilder.ApplyIamConfiguration();
+
+        // Profiles Context
+        modelBuilder.ApplyProfilesConfiguration();
+
+        // Subscriptions Context
+        modelBuilder.ApplySubscriptionsConfiguration();
+
+        // General Naming Convention for the database objects
         modelBuilder.UseSnakeCaseNamingConvention();
     }
 }

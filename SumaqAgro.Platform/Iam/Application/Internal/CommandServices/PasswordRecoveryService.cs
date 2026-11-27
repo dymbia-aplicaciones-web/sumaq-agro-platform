@@ -4,52 +4,104 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using SumaqAgro.Platform.Iam.Application.CommandServices;
 using SumaqAgro.Platform.Iam.Application.Internal.OutboundServices;
+using SumaqAgro.Platform.Iam.Domain.Model;
 using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
+using SumaqAgro.Platform.Iam.Domain.Model.Commands;
+using SumaqAgro.Platform.Iam.Domain.Model.Errors;
 using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
 using SumaqAgro.Platform.Iam.Domain.Repositories;
+using SumaqAgro.Platform.Shared.Application.Model;
 using SumaqAgro.Platform.Shared.Domain.Repositories;
 
 namespace SumaqAgro.Platform.Iam.Application.Internal.CommandServices;
 
-public sealed class PasswordRecoveryService(IUserRepository users, IPasswordResetRepository tokens,
-    IPasswordResetEmail email, IHashingService hashing, IUnitOfWork work, TimeProvider clock,
-    ILogger<PasswordRecoveryService> logger) : IPasswordRecoveryService
+/// <summary>
+///     Password recovery command service.
+/// </summary>
+/// <param name="userRepository">The user repository.</param>
+/// <param name="passwordResetTokenRepository">The password reset token repository.</param>
+/// <param name="passwordResetEmail">The password reset email sender.</param>
+/// <param name="hashingService">The hashing service.</param>
+/// <param name="unitOfWork">The unit of work.</param>
+/// <param name="timeProvider">The time provider.</param>
+/// <param name="logger">The logger.</param>
+public class PasswordRecoveryService(
+    IUserRepository userRepository,
+    IPasswordResetTokenRepository passwordResetTokenRepository,
+    IPasswordResetEmail passwordResetEmail,
+    IHashingService hashingService,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
+    ILogger<PasswordRecoveryService> logger)
+    : IPasswordRecoveryService
 {
-    public async Task RequestAsync(string address, CancellationToken ct)
+    private const int TokenLifetimeInMinutes = 15;
+
+    /// <inheritdoc />
+    public async Task<Result> Handle(RequestPasswordResetCommand command, CancellationToken cancellationToken)
     {
-        var user = await users.FindByEmailAsync(new EmailAddress(address), ct);
-        if (user is null) return;
+        var user = await userRepository.FindByEmailAsync(new EmailAddress(command.Email), cancellationToken);
+
+        // The answer never reveals whether the email is registered
+        if (user is null) return Result.Success();
 
         var secret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        tokens.Add(new PasswordResetToken(Digest(secret), user.Id, clock.GetUtcNow().UtcDateTime.AddMinutes(15)));
-        await work.CompleteAsync(ct);
+        var expiresAt = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(TokenLifetimeInMinutes);
+        passwordResetTokenRepository.Add(new PasswordResetToken(Digest(secret), user.Id, expiresAt));
+        await unitOfWork.CompleteAsync(cancellationToken);
 
-        try { await email.SendAsync(user.Email, secret, ct); }
+        try
+        {
+            await passwordResetEmail.SendAsync(user.Email, secret, cancellationToken);
+        }
         catch (HttpRequestException)
         {
             logger.LogWarning("The password recovery email provider could not deliver a message.");
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning("The password recovery email provider timed out.");
         }
+
+        return Result.Success();
     }
 
-    public async Task<bool> ResetAsync(string secret, string password, CancellationToken ct)
+    /// <inheritdoc />
+    public async Task<Result> Handle(ResetPasswordCommand command, CancellationToken cancellationToken)
     {
-        if (Encoding.UTF8.GetByteCount(password) > 72) return false;
-        var token = await tokens.FindAsync(Digest(secret), ct);
-        if (token is null || !token.TryConsume(clock.GetUtcNow().UtcDateTime)) return false;
+        if (Encoding.UTF8.GetByteCount(command.NewPassword) > 72)
+            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
 
-        var user = await tokens.FindUserAsync(token.UserId, ct);
-        if (user is null) return false;
+        var token = await passwordResetTokenRepository.FindByDigestAsync(Digest(command.Token), cancellationToken);
+        if (token is null)
+            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
 
-        user.ChangePassword(hashing.Hash(password));
-        try { await work.CompleteAsync(ct); }
-        catch (DbUpdateConcurrencyException) { return false; }
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        if (token.IsExpired(now))
+            return Result.Failure(IamErrors.PasswordResetTokenExpired, IamError.PasswordResetTokenExpired);
 
-        return true;
+        if (!token.TryConsume(now))
+            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
+
+        var user = await userRepository.FindByIdAsync(token.UserId.Value, cancellationToken);
+        if (user is null)
+            return Result.Failure(IamErrors.UserNotFound, IamError.UserNotFound);
+
+        user.UpdatePasswordHash(hashingService.Hash(command.NewPassword));
+
+        try
+        {
+            await unitOfWork.CompleteAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The token was consumed concurrently
+            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
+        }
+
+        return Result.Success();
     }
 
-    private static string Digest(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    private static string Digest(string token) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

@@ -1,7 +1,246 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
-  <resheader name="version"><value>2.0</value></resheader>
-  <data name="INVALID_CREDENTIALS" xml:space="preserve"><value>Correo o contraseña incorrectos.</value></data>
-  <data name="Email already exists" xml:space="preserve"><value>El correo ya está registrado.</value></data>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="GenericError" xml:space="preserve">
+        <value>Ocurrió un error al procesar la solicitud.</value>
+    </data>
+    <data name="OperationCancelled" xml:space="preserve">
+        <value>La operación fue cancelada.</value>
+    </data>
+    <data name="IamError.UserNotFound" xml:space="preserve">
+        <value>Usuario no encontrado</value>
+    </data>
+    <data name="IamError.EmailAlreadyRegistered" xml:space="preserve">
+        <value>Correo ya registrado</value>
+    </data>
+    <data name="IamError.InvalidCredentials" xml:space="preserve">
+        <value>Credenciales inválidas</value>
+    </data>
+    <data name="IamError.RoleNotFound" xml:space="preserve">
+        <value>Rol no encontrado</value>
+    </data>
+    <data name="IamError.InvalidPasswordResetToken" xml:space="preserve">
+        <value>Token de restablecimiento inválido</value>
+    </data>
+    <data name="IamError.PasswordResetTokenExpired" xml:space="preserve">
+        <value>Token de restablecimiento expirado</value>
+    </data>
+    <data name="IamError.OperationCancelled" xml:space="preserve">
+        <value>Operación cancelada</value>
+    </data>
+    <data name="IamError.DatabaseError" xml:space="preserve">
+        <value>Error de base de datos</value>
+    </data>
+    <data name="IamError.InternalServerError" xml:space="preserve">
+        <value>Error interno del servidor</value>
+    </data>
+    <data name="IamError.ExternalServiceError" xml:space="preserve">
+        <value>Error de servicio externo</value>
+    </data>
+    <data name="ProfilesError.ProfileNotFound" xml:space="preserve">
+        <value>Perfil no encontrado</value>
+    </data>
+    <data name="ProfilesError.CooperativeNotFound" xml:space="preserve">
+        <value>Cooperativa no encontrada</value>
+    </data>
+    <data name="ProfilesError.AgronomistAssignmentNotFound" xml:space="preserve">
+        <value>Asignación de agrónomo no encontrada</value>
+    </data>
+    <data name="ProfilesError.CooperativeMemberNotFound" xml:space="preserve">
+        <value>Socio de cooperativa no encontrado</value>
+    </data>
+    <data name="ProfilesError.AgronomistInvitationNotFound" xml:space="preserve">
+        <value>Invitación de agrónomo no encontrada</value>
+    </data>
+    <data name="ProfilesError.DuplicateDni" xml:space="preserve">
+        <value>DNI ya registrado</value>
+    </data>
+    <data name="ProfilesError.DuplicateRuc" xml:space="preserve">
+        <value>RUC ya registrado</value>
+    </data>
+    <data name="ProfilesError.MemberAlreadyInCooperative" xml:space="preserve">
+        <value>El socio ya pertenece a la cooperativa</value>
+    </data>
+    <data name="ProfilesError.PlotAlreadyAssigned" xml:space="preserve">
+        <value>La parcela ya tiene una asignación activa</value>
+    </data>
+    <data name="ProfilesError.AdvisorPlotQuotaExceeded" xml:space="preserve">
+        <value>Cuota de parcelas del asesor excedida</value>
+    </data>
+    <data name="ProfilesError.NotCooperativeDirector" xml:space="preserve">
+        <value>Solo un director de cooperativa puede realizar esta operación</value>
+    </data>
+    <data name="ProfilesError.InvalidRequestParameters" xml:space="preserve">
+        <value>Parámetros de solicitud inválidos</value>
+    </data>
+    <data name="ProfilesError.OperationCancelled" xml:space="preserve">
+        <value>Operación cancelada</value>
+    </data>
+    <data name="ProfilesError.DatabaseError" xml:space="preserve">
+        <value>Error de base de datos</value>
+    </data>
+    <data name="ProfilesError.InternalServerError" xml:space="preserve">
+        <value>Error interno del servidor</value>
+    </data>
+    <data name="SubscriptionsError.SubscriptionNotFound" xml:space="preserve">
+        <value>Suscripción no encontrada</value>
+    </data>
+    <data name="SubscriptionsError.PlanNotFound" xml:space="preserve">
+        <value>Plan no encontrado</value>
+    </data>
+    <data name="SubscriptionsError.PaymentNotFound" xml:space="preserve">
+        <value>Pago no encontrado</value>
+    </data>
+    <data name="SubscriptionsError.SubscriptionAlreadyCancelled" xml:space="preserve">
+        <value>La suscripción ya está cancelada</value>
+    </data>
+    <data name="SubscriptionsError.PlanNotAvailable" xml:space="preserve">
+        <value>El plan no está disponible</value>
+    </data>
+    <data name="SubscriptionsError.PaymentGatewayError" xml:space="preserve">
+        <value>Error de la pasarela de pagos</value>
+    </data>
+    <data name="SubscriptionsError.CheckoutFailed" xml:space="preserve">
+        <value>No se pudo completar el checkout</value>
+    </data>
+    <data name="SubscriptionsError.OperationCancelled" xml:space="preserve">
+        <value>Operación cancelada</value>
+    </data>
+    <data name="SubscriptionsError.DatabaseError" xml:space="preserve">
+        <value>Error de base de datos</value>
+    </data>
+    <data name="SubscriptionsError.InternalServerError" xml:space="preserve">
+        <value>Error interno del servidor</value>
+    </data>
+    <data name="FarmingError.FieldPlotNotFound" xml:space="preserve">
+        <value>Parcela no encontrada</value>
+    </data>
+    <data name="FarmingError.CropCampaignNotFound" xml:space="preserve">
+        <value>Campaña no encontrada</value>
+    </data>
+    <data name="FarmingError.CampaignLedgerNotFound" xml:space="preserve">
+        <value>Libro de campaña no encontrado</value>
+    </data>
+    <data name="FarmingError.CampaignAlreadyClosed" xml:space="preserve">
+        <value>La campaña ya está cerrada</value>
+    </data>
+    <data name="FarmingError.CampaignLedgerFrozen" xml:space="preserve">
+        <value>El libro de campaña está congelado</value>
+    </data>
+    <data name="FarmingError.InvalidPlotBoundary" xml:space="preserve">
+        <value>Límite de parcela inválido</value>
+    </data>
+    <data name="FarmingError.InvalidExpenseAmount" xml:space="preserve">
+        <value>Monto de gasto inválido</value>
+    </data>
+    <data name="FarmingError.InvalidYieldEstimate" xml:space="preserve">
+        <value>Estimación de rendimiento inválida</value>
+    </data>
+    <data name="FarmingError.PlotPolygonLinkFailed" xml:space="preserve">
+        <value>No se pudo vincular el polígono de la parcela</value>
+    </data>
+    <data name="FarmingError.OperationCancelled" xml:space="preserve">
+        <value>Operación cancelada</value>
+    </data>
+    <data name="FarmingError.DatabaseError" xml:space="preserve">
+        <value>Error de base de datos</value>
+    </data>
+    <data name="FarmingError.InternalServerError" xml:space="preserve">
+        <value>Error interno del servidor</value>
+    </data>
+    <data name="CropError.FieldInspectionNotFound" xml:space="preserve">
+        <value>Inspección de campo no encontrada</value>
+    </data>
+    <data name="CropError.FieldInspectionAlreadyCompleted" xml:space="preserve">
+        <value>La inspección de campo ya está completada</value>
+    </data>
+    <data name="CropError.PestReportNotFound" xml:space="preserve">
+        <value>Reporte de plaga no encontrado</value>
+    </data>
+    <data name="CropError.InvalidPestReportStatusTransition" xml:space="preserve">
+        <value>Transición de estado de reporte de plaga inválida</value>
+    </data>
+    <data name="CropError.TechnicalPrescriptionNotFound" xml:space="preserve">
+        <value>Prescripción técnica no encontrada</value>
+    </data>
+    <data name="CropError.TechnicalPrescriptionAlreadyApplied" xml:space="preserve">
+        <value>La prescripción técnica ya fue aplicada</value>
+    </data>
+    <data name="CropError.ClimateForecastNotFound" xml:space="preserve">
+        <value>Pronóstico climático no encontrado</value>
+    </data>
+    <data name="CropError.AgroclimaticAlertNotFound" xml:space="preserve">
+        <value>Alerta agroclimática no encontrada</value>
+    </data>
+    <data name="CropError.RegionalBulletinNotFound" xml:space="preserve">
+        <value>Boletín regional no encontrado</value>
+    </data>
+    <data name="CropError.SatelliteObservationNotFound" xml:space="preserve">
+        <value>Observación satelital no encontrada</value>
+    </data>
+    <data name="CropError.FieldPlotNotFound" xml:space="preserve">
+        <value>Parcela no encontrada</value>
+    </data>
+    <data name="CropError.OperationCancelled" xml:space="preserve">
+        <value>Operación cancelada</value>
+    </data>
+    <data name="CropError.DatabaseError" xml:space="preserve">
+        <value>Error de base de datos</value>
+    </data>
+    <data name="CropError.InternalServerError" xml:space="preserve">
+        <value>Error interno del servidor</value>
+    </data>
+    <data name="CertificationError.HarvestBatchNotFound" xml:space="preserve">
+        <value>Lote de cosecha no encontrado</value>
+    </data>
+    <data name="CertificationError.QualityCertificateNotFound" xml:space="preserve">
+        <value>Certificado de calidad no encontrado</value>
+    </data>
+    <data name="CertificationError.BatchNotWeighed" xml:space="preserve">
+        <value>El lote no ha sido pesado</value>
+    </data>
+    <data name="CertificationError.BatchNotSampled" xml:space="preserve">
+        <value>El lote no ha sido muestreado</value>
+    </data>
+    <data name="CertificationError.BatchNotGraded" xml:space="preserve">
+        <value>El lote no ha sido calificado</value>
+    </data>
+    <data name="CertificationError.BatchAlreadyGraded" xml:space="preserve">
+        <value>El lote ya fue calificado</value>
+    </data>
+    <data name="CertificationError.CertificateAlreadyIssued" xml:space="preserve">
+        <value>Ya se emitió un certificado para el lote</value>
+    </data>
+    <data name="CertificationError.CertificateAlreadyRevoked" xml:space="preserve">
+        <value>El certificado ya está revocado</value>
+    </data>
+    <data name="CertificationError.CertificateNotActive" xml:space="preserve">
+        <value>El certificado no está activo</value>
+    </data>
+    <data name="CertificationError.CropTypeMismatch" xml:space="preserve">
+        <value>La calificación no corresponde al tipo de cultivo del lote</value>
+    </data>
+    <data name="CertificationError.TraceabilityNotFound" xml:space="preserve">
+        <value>No se encontró trazabilidad para el número y hash indicados</value>
+    </data>
+    <data name="CertificationError.OperationCancelled" xml:space="preserve">
+        <value>Operación cancelada</value>
+    </data>
+    <data name="CertificationError.DatabaseError" xml:space="preserve">
+        <value>Error de base de datos</value>
+    </data>
+    <data name="CertificationError.InternalServerError" xml:space="preserve">
+        <value>Error interno del servidor</value>
+    </data>
 </root>

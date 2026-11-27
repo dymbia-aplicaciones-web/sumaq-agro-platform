@@ -1,22 +1,99 @@
+using SumaqAgro.Platform.Profiles.Domain.Model.Commands;
+using SumaqAgro.Platform.Profiles.Domain.Model.Events;
+using SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects;
+using SumaqAgro.Platform.Shared.Domain.Model.Aggregates.Internal;
+
 namespace SumaqAgro.Platform.Profiles.Domain.Model.Aggregates;
 
-public sealed class Profile(long userId, string firstName, string lastName)
+/// <summary>
+///     Represents the Profile aggregate root within the Profiles bounded context.
+/// </summary>
+/// <remarks>
+///     Holds the personal data of the owner of an IAM account.
+/// </remarks>
+public partial class Profile : AggregateRoot
 {
-    public long Id { get; private set; }
-    public long UserId { get; private set; } = userId;
-    public string FirstName { get; private set; } = firstName.Trim();
-    public string LastName { get; private set; } = lastName.Trim();
-    public string? PhoneNumber { get; private set; }
-    public string? PhotoUrl { get; private set; }
-    public string PreferredLanguage { get; private set; } = "ES";
-
-    public void Update(string firstName, string lastName, string? phoneNumber, string? photoUrl, string? language)
+    /// <summary>
+    ///     Parameterless constructor required by the persistence layer.
+    /// </summary>
+    public Profile() : this(0, string.Empty, string.Empty)
     {
-        FirstName = firstName.Trim();
-        LastName = lastName.Trim();
-        PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
-        PhotoUrl = photoUrl;
-        if (!string.IsNullOrWhiteSpace(language))
-            PreferredLanguage = language.ToUpperInvariant();
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="Profile" /> aggregate.
+    /// </summary>
+    /// <param name="userId">The identifier of the IAM account that owns the profile.</param>
+    /// <param name="firstName">The given names.</param>
+    /// <param name="lastName">The family names.</param>
+    public Profile(long userId, string firstName, string lastName)
+    {
+        UserId = userId;
+        Name = new PersonName(firstName.Trim(), lastName.Trim());
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="Profile" /> aggregate from a command.
+    /// </summary>
+    /// <param name="command">The command carrying the data of the new profile.</param>
+    public Profile(CreateProfileCommand command) : this(command.UserId, command.FirstName, command.LastName)
+    {
+    }
+
+    /// <summary>
+    ///     Gets the unique identifier of the profile.
+    /// </summary>
+    public ProfileId Id { get; }
+
+    /// <summary>
+    ///     Gets the identifier of the IAM account that owns the profile.
+    /// </summary>
+    public long UserId { get; private set; }
+
+    /// <summary>
+    ///     Gets the name of the profile owner.
+    /// </summary>
+    public PersonName Name { get; private set; }
+
+    /// <summary>
+    ///     Gets the given names of the profile owner.
+    /// </summary>
+    public string FirstName => Name.FirstName;
+
+    /// <summary>
+    ///     Gets the family names of the profile owner.
+    /// </summary>
+    public string LastName => Name.LastName;
+
+    /// <summary>
+    ///     Gets the phone number of the profile owner, when given.
+    /// </summary>
+    public string? PhoneNumber { get; private set; }
+
+    /// <summary>
+    ///     Gets the photo of the profile owner, when given.
+    /// </summary>
+    public string? PhotoUrl { get; private set; }
+
+    /// <summary>
+    ///     Gets the language the profile owner prefers to be served in.
+    /// </summary>
+    public EPreferredLanguage PreferredLanguage { get; private set; } = EPreferredLanguage.Es;
+
+    /// <summary>
+    ///     Replaces the editable data of the profile.
+    /// </summary>
+    /// <param name="command">The command carrying the new data.</param>
+    /// <returns>The updated profile.</returns>
+    public Profile Update(UpdateProfileCommand command)
+    {
+        Name = new PersonName(command.FirstName.Trim(), command.LastName.Trim());
+        PhoneNumber = string.IsNullOrWhiteSpace(command.PhoneNumber) ? null : command.PhoneNumber.Trim();
+        PhotoUrl = command.PhotoUrl;
+        if (Enum.TryParse<EPreferredLanguage>(command.Language, true, out var language))
+            PreferredLanguage = language;
+
+        AddDomainEvent(new ProfileUpdatedEvent(Id, UserId, Name.FullName));
+        return this;
     }
 }
