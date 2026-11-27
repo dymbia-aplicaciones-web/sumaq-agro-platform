@@ -3,7 +3,7 @@ namespace SumaqAgro.Platform.Farming.Interfaces.Acl;
 /// <summary>
 ///     Facade of the Farming context, used by the other bounded contexts.
 /// </summary>
-public interface IFieldPlotFacade
+public interface IFieldPlotFacade : IFarmingContextFacade
 {
     /// <summary>
     ///     Fetches the name and region of a field plot.
@@ -31,16 +31,3 @@ public interface IFieldPlotFacade
     /// <returns>The identifiers of the plots owned by the producer.</returns>
     Task<IReadOnlyCollection<long>> FetchPlotIdsByOwnerUserId(long ownerUserId, CancellationToken cancellationToken);
 }
-
-/// <summary>
-///     Read model with the location of a field plot.
-/// </summary>
-/// <param name="Name">The name of the plot.</param>
-/// <param name="Region">The region the plot is in.</param>
-public record FieldPlotLocation(string Name, string Region);
-
-/// <summary>
-///     Read model with the monitoring data of a field plot.
-/// </summary>
-/// <param name="PolygonId">The AgroMonitoring polygon linked to the plot, when it exists.</param>
-public record FieldPlotMonitoring(string? PolygonId);
