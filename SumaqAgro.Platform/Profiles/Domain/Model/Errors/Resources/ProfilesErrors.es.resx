@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="Profiles.ProfileNotFound" xml:space="preserve">
+        <value>No se encontró el perfil indicado.</value>
+    </data>
+    <data name="Profiles.CooperativeNotFound" xml:space="preserve">
+        <value>No se encontró la cooperativa indicada.</value>
+    </data>
+    <data name="Profiles.AgronomistAssignmentNotFound" xml:space="preserve">
+        <value>No se encontró la asignación indicada.</value>
+    </data>
+    <data name="Profiles.CooperativeMemberNotFound" xml:space="preserve">
+        <value>No se encontró el socio indicado.</value>
+    </data>
+    <data name="Profiles.AgronomistInvitationNotFound" xml:space="preserve">
+        <value>No se encontró la invitación indicada.</value>
+    </data>
+    <data name="Profiles.DuplicateRuc" xml:space="preserve">
+        <value>El RUC indicado ya está registrado.</value>
+    </data>
+    <data name="Profiles.DuplicateDni" xml:space="preserve">
+        <value>El DNI indicado ya está registrado en la cooperativa.</value>
+    </data>
+    <data name="Profiles.MemberAlreadyInCooperative" xml:space="preserve">
+        <value>El socio ya pertenece a la cooperativa.</value>
+    </data>
+    <data name="Profiles.PlotAlreadyAssigned" xml:space="preserve">
+        <value>La parcela ya tiene una asignación activa.</value>
+    </data>
+    <data name="Profiles.AdvisorPlotQuotaExceeded" xml:space="preserve">
+        <value>El agrónomo alcanzó el límite de parcelas asignadas.</value>
+    </data>
+    <data name="Profiles.NotCooperativeDirector" xml:space="preserve">
+        <value>Solo un director de cooperativa puede realizar esta operación.</value>
+    </data>
+    <data name="Profiles.InvalidRequestParameters" xml:space="preserve">
+        <value>Los parámetros de la solicitud no son válidos.</value>
+    </data>
+</root>
