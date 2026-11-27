@@ -8,6 +8,7 @@ namespace SumaqAgro.Platform.Subscriptions.Domain.Repositories;
 /// </summary>
 public interface IPaymentRepository : IBaseRepository<Payment>
 {
+    Task<Payment?> FindByReferenceForUpdateAsync(string reference, CancellationToken cancellationToken);
     /// <summary>
     ///     Lists the payment attempts of an account, most recent first.
     /// </summary>
