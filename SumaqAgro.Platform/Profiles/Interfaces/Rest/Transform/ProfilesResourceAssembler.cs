@@ -25,7 +25,7 @@ internal static class ProfilesResourceAssembler
 
     public static ProfileResource ToResource(Profile model) =>
         new(model.Id, model.UserId, model.FirstName, model.LastName,
-            model.PhoneNumber, model.PhotoUrl, model.PreferredLanguage);
+            model.PhoneNumber, model.PhotoUrl, model.PreferredLanguage.ToString().ToUpperInvariant());
 
     public static CooperativeResource ToResource(Cooperative model) =>
         new(model.Id, model.Ruc, model.BusinessName, model.Region, model.ManagerUserId);
@@ -34,7 +34,7 @@ internal static class ProfilesResourceAssembler
         new(model.Id, model.CooperativeId, model.Dni, model.FirstName, model.LastName, model.Community, model.JoinedAt, model.UserId);
 
     public static AgronomistInvitationResource ToResource(AgronomistInvitation model) =>
-        new(model.Id, model.CooperativeId, model.Email, model.Status, model.SentAt);
+        new(model.Id, model.CooperativeId, model.Email, model.Status.ToString().ToUpperInvariant(), model.SentAt);
 
     public static AgronomistAssignmentResource ToResource(AgronomistAssignment model) =>
         new(model.Id, model.CooperativeId, model.AgronomistUserId, model.PlotId, model.AssignedAt, model.Active, model.History.OrderBy(entry => entry.EndedAt).Select(entry => new AssignmentHistoryEntryResource(entry.AgronomistUserId, entry.AssignedAt, entry.EndedAt)).ToArray());

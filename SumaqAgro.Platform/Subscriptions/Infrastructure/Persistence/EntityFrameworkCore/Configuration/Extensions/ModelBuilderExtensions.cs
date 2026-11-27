@@ -87,6 +87,9 @@ public static class ModelBuilderExtensions
         builder.Entity<Payment>().HasIndex(payment => payment.ProviderPaymentId);
         builder.Entity<Payment>().Ignore(payment => payment.Currency);
         builder.Entity<Payment>().Ignore(payment => payment.IsPending);
+        builder.Entity<Payment>().Property(payment => payment.SubscriptionId)
+            .HasConversion(new StronglyTypedIdConverter<SubscriptionId, long>(id => id.Value,
+                value => new SubscriptionId(value)));
         builder.Entity<Payment>()
             .HasOne(payment => payment.Subscription)
             .WithMany()

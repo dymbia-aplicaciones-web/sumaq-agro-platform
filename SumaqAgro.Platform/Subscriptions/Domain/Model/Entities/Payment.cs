@@ -57,7 +57,7 @@ public class Payment
     /// <summary>
     ///     Gets the subscription the payment activated or renewed, when it succeeded.
     /// </summary>
-    public long? SubscriptionId { get; private set; }
+    public SubscriptionId? SubscriptionId { get; private set; }
 
     /// <summary>
     ///     Gets or sets the subscription navigation property.
