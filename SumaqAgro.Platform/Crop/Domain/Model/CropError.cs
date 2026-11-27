@@ -1,0 +1,2 @@
+namespace SumaqAgro.Platform.Crop.Domain.Model;
+public enum CropError { PestReportNotFound, FieldInspectionNotFound, TechnicalPrescriptionNotFound, FieldPlotNotFound, SatelliteObservationNotFound, ClimateForecastNotFound, ReportMustBePending, ReportMustBeInspected, DuplicateInspection, DuplicatePrescription, InspectionCannotComplete, PrescriptionAlreadyApplied, InvalidData, MonitoringPolygonRequired, MonitoringPolygonChanged, ProviderUnavailable, InternalServerError, ConcurrentChange }
