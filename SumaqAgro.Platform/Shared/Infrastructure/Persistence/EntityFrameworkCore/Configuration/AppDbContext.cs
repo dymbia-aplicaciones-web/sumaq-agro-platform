@@ -26,7 +26,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         base.OnModelCreating(modelBuilder);
 
         // Bounded contexts still carrying IEntityTypeConfiguration classes
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        // Contexts already using ModelBuilderExtensions must not also apply their legacy mappings.
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly, type =>
+            type.Namespace?.StartsWith("SumaqAgro.Platform.Farming.", StringComparison.Ordinal) == true ||
+            type.Namespace?.StartsWith("SumaqAgro.Platform.Crop.", StringComparison.Ordinal) == true ||
+            type.Namespace?.StartsWith("SumaqAgro.Platform.Certification.", StringComparison.Ordinal) == true);
 
         // IAM Context
         modelBuilder.ApplyIamConfiguration();

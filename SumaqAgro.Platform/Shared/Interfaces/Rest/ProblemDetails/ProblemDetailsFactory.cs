@@ -38,6 +38,11 @@ public class ProblemDetailsFactory(
             ? errorLocalizer[$"{errorEnum.GetType().Name}.{errorEnum}"]
             : commonLocalizer["GenericError"];
 
+        if (errorEnum is not null)
+        {
+            var localizedDetail = errorLocalizer[$"{errorEnum.GetType().Name}.{errorEnum}.Detail"];
+            if (!localizedDetail.ResourceNotFound) detailMessage = localizedDetail.Value;
+        }
         var problemDetails = aspNetCoreProblemDetailsFactory.CreateProblemDetails(
             controller.HttpContext,
             statusCode,
