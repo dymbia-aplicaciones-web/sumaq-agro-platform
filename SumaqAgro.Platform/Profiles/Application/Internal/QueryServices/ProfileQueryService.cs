@@ -17,7 +17,7 @@ public class ProfileQueryService(IProfileRepository profileRepository) : IProfil
 
     /// <inheritdoc />
     public async Task<Profile?> Handle(GetProfileByUserIdQuery query, CancellationToken cancellationToken) =>
-        await profileRepository.FindByUserIdAsync(query.UserId, cancellationToken);
+        (await profileRepository.ListByUserIdAsync(query.UserId, cancellationToken)).SingleOrDefault();
 
     /// <inheritdoc />
     public async Task<IEnumerable<Profile>> Handle(GetAllProfilesQuery query, CancellationToken cancellationToken) =>

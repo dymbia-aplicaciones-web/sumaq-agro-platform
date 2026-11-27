@@ -10,10 +10,8 @@ namespace SumaqAgro.Platform.Profiles.Application.Internal.QueryServices;
 ///     Agronomist assignment query service.
 /// </summary>
 /// <param name="agronomistAssignmentRepository">The agronomist assignment repository.</param>
-/// <param name="producerPlots">The outbound service that lists the plots of a producer.</param>
 public class AgronomistAssignmentQueryService(
-    IAgronomistAssignmentRepository agronomistAssignmentRepository,
-    IProducerPlots producerPlots)
+    IAgronomistAssignmentRepository agronomistAssignmentRepository)
     : IAgronomistAssignmentQueryService
 {
     /// <inheritdoc />
@@ -46,10 +44,7 @@ public class AgronomistAssignmentQueryService(
     public async Task<IEnumerable<AgronomistAssignment>> Handle(GetAgronomistAssignmentsByProducerUserIdQuery query,
         CancellationToken cancellationToken)
     {
-        var plotIds = await producerPlots.FetchPlotIdsByOwnerUserId(query.ProducerUserId, cancellationToken);
-        return plotIds.Count == 0
-            ? []
-            : await agronomistAssignmentRepository.FindByPlotIdsAsync(plotIds, cancellationToken);
+        return await agronomistAssignmentRepository.FindByProducerUserIdAsync(query.ProducerUserId, cancellationToken);
     }
 
     /// <inheritdoc />
