@@ -1,30 +1,31 @@
-using SumaqAgro.Platform.Crop.Interfaces.Rest.Transform;
-using SumaqAgro.Platform.Crop.Domain.Model.Querys;
-using SumaqAgro.Platform.Crop.Domain.Model.Commands;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SumaqAgro.Platform.Crop.Application.CommandServices;
-using SumaqAgro.Platform.Crop.Domain.Model.Aggregates;
 using SumaqAgro.Platform.Crop.Application.QueryServices;
+using SumaqAgro.Platform.Crop.Domain.Model;
+using SumaqAgro.Platform.Crop.Domain.Model.Commands;
+using SumaqAgro.Platform.Crop.Domain.Model.Queries;
 using SumaqAgro.Platform.Crop.Interfaces.Rest.Resources;
-using SumaqAgro.Platform.Shared.Application.Model;
-using SumaqAgro.Platform.Shared.Interfaces.Rest;
+using SumaqAgro.Platform.Crop.Interfaces.Rest.Transform;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
-
 namespace SumaqAgro.Platform.Crop.Interfaces.Rest;
-
+[Authorize]
 [ApiController]
 [Route("api/v1/regional-bulletins")]
-public sealed class RegionalBulletinsController(ICropCommandService commands, ICropQueryService repository,
-    ProblemDetailsFactory problems) : ResultController(problems)
+[Produces("application/json")]
+[Tags("Crop")]
+public class RegionalBulletinsController(IRegionalBulletinQueryService queries, IRegionalBulletinCommandService commands, ProblemDetailsFactory problems) : ControllerBase
 {
     [HttpPost]
-    [ProducesResponseType<RegionalBulletinResource>(201)]
-    public async Task<IActionResult> Publish(PublishRegionalBulletinResource resource, CancellationToken ct) =>
-        Respond(CropResourceAssembler.ToResource(await commands.PublishAsync(CropResourceAssembler.ToCommand(resource), ct), CropResourceAssembler.ToResource), 201);
-
+    [EndpointSummary("PublishRegionalBulletin")]
+    [ProducesResponseType(typeof(RegionalBulletinResource),201)]
+    public async Task<IActionResult> Create(PublishRegionalBulletinResource r,CancellationToken ct) => CropActionResultAssembler.ToActionResultFromResult(this,await commands.Handle(PublishRegionalBulletinCommandFromResourceAssembler.ToCommandFromResource(r),ct),problems,e => StatusCode(201,RegionalBulletinResourceFromEntityAssembler.ToResourceFromEntity(e)));
     [HttpGet]
-    public async Task<RegionalBulletinResource[]> List([FromQuery, BindRequired, Required] string region, CancellationToken ct) =>
-        (await repository.ListBulletinsAsync(new ListBulletinsQuery(region.Trim()), ct)).Select(CropResourceAssembler.ToResource).ToArray();
+    [EndpointSummary("List RegionalBulletins")]
+    [ProducesResponseType(typeof(RegionalBulletinResource[]), 200)]
+    public async Task<IActionResult> List([FromQuery,BindRequired,Required] string region,CancellationToken ct) => Ok((await queries.Handle(new GetRegionalBulletinsByRegionQuery(region.Trim()),ct)).Select(RegionalBulletinResourceFromEntityAssembler.ToResourceFromEntity));
+
 }

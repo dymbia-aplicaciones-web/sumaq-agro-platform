@@ -142,17 +142,12 @@ await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>
     Check(await repo.FindByIdAsync(Fixture.AccountId) == f.User,
         "base repository resolves a tracked strongly typed long ID without opening a connection");
     var dispatched = 0;
-    var handler = new UserRegisteredEventHandler(Stub.For<IInitialProfiles>((method, args) =>
-    {
-        if (method.Name != "Create" || (long)args![0]! != Fixture.AccountId)
-            throw new InvalidOperationException("Unexpected profile event.");
-        dispatched++;
-        return null;
-    }));
+    var handler = new UserRegisteredEventHandler(Microsoft.Extensions.Logging.Abstractions.NullLogger<UserRegisteredEventHandler>.Instance);
     var mediator = Stub.For<IMediator>((method, args) =>
     {
         if (method.Name != "PublishAsync" || method.GetGenericArguments().Single() != typeof(UserRegisteredEvent))
             throw new InvalidOperationException("Domain event lost its concrete notification type.");
+        dispatched++;
         return handler.Handle((UserRegisteredEvent)args![0]!, default);
     });
     f.User.RecordRegistration("Ana", "Perez");
@@ -172,9 +167,39 @@ await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>
         var type = change.GetType().GetProperty("ColumnType")?.GetValue(change);
         Console.WriteLine($"  {change.GetType().Name}: {table}.{name} {type}");
     }
-    Check(changes.All(change => new[] { "subscriptions", "plans", "payments" }.Contains(
-            change.GetType().GetProperty("Table")?.GetValue(change) as string)),
-        "Shared/IAM requires no physical schema changes; pending operations belong to Subscriptions");
+    Check(changes.Count == 0, "all context models match the latest migration snapshot");
+    var cropMigration = new SumaqAgro.Platform.Migrations.CropParityAlignment();
+    Check(cropMigration.UpOperations.Count == 1 && cropMigration.UpOperations[0] is Microsoft.EntityFrameworkCore.Migrations.Operations.AlterColumnOperation { Table: "regional_bulletins", Name: "content", IsNullable: true },
+        "Crop migration only aligns optional bulletin content and preserves existing tables");
+    var farmingMigration = new SumaqAgro.Platform.Migrations.FarmingParityAlignment();
+    Check(!farmingMigration.UpOperations.Any(operation => operation is Microsoft.EntityFrameworkCore.Migrations.Operations.DropColumnOperation or Microsoft.EntityFrameworkCore.Migrations.Operations.DropTableOperation) &&
+        farmingMigration.UpOperations.OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.RenameTableOperation>().Any(o => o.NewName == "campaign_ledger_legacy_backups"),
+        "Farming migration archives legacy JSON rather than dropping its data");
+    Check(db.Model.FindEntityType(typeof(SumaqAgro.Platform.Farming.Domain.Model.Aggregates.FieldPlot))!.FindProperty("Id")!.GetTypeMapping().Converter!.ProviderClrType == typeof(long) &&
+        db.Model.FindEntityType(typeof(SumaqAgro.Platform.Farming.Domain.Model.Entities.ExpenseEntry))!.FindProperty("CampaignLedgerId")!.IsNullable == false,
+        "Farming maps strong long identifiers and requires every expense to belong to a ledger");
+    Check(db.Set<SumaqAgro.Platform.Farming.Domain.Model.Aggregates.CropCampaign>().Where(c => c.FieldPlotId == new SumaqAgro.Platform.Farming.Domain.Model.ValueObjects.FieldPlotId(1)).ToQueryString().Contains("field_plot_id"),
+        "MySQL translates strongly typed campaign plot references");
+    var subscriptionsMigration = new SumaqAgro.Platform.Migrations.SubscriptionsParityAlignment();
+    Check(subscriptionsMigration.UpOperations.All(operation =>
+        operation is Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation ||
+        new[] { "subscriptions", "plans", "payments" }.Contains(operation.GetType().GetProperty("Table")?.GetValue(operation) as string)) &&
+        !subscriptionsMigration.UpOperations.Any(operation => operation is Microsoft.EntityFrameworkCore.Migrations.Operations.UpdateDataOperation),
+        "Subscriptions migration is scoped and does not overwrite catalog prices");
+    var paymentType = db.Model.FindEntityType(typeof(SumaqAgro.Platform.Subscriptions.Domain.Model.Entities.Payment))!;
+    Check(Equals(paymentType.FindProperty("Status")!.GetTypeMapping().Converter!.ConvertFromProvider("FAILED"),
+            SumaqAgro.Platform.Subscriptions.Domain.Model.ValueObjects.EPaymentStatus.Rejected),
+        "legacy FAILED payment rows remain readable as rejected");
+    var profilesMigration = new SumaqAgro.Platform.Migrations.ProfilesParityAlignment();
+    Check(profilesMigration.UpOperations.All(operation =>
+        operation is Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation ||
+        new[] { "profiles", "cooperatives", "cooperative_members", "agronomist_invitations", "agronomist_assignments" }
+            .Contains(operation.GetType().GetProperty("Table")?.GetValue(operation) as string)),
+        "Profiles migration excludes pending Subscriptions operations");
+    var operations = profilesMigration.UpOperations.ToList();
+    Check(operations.FindIndex(operation => operation is Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation sql &&
+              sql.Sql.Contains("UUID()")) < operations.FindIndex(operation => operation is Microsoft.EntityFrameworkCore.Migrations.Operations.CreateIndexOperation),
+        "Profiles migration backfills unique invitation tokens before creating their index");
 }
 
 // Exercise real MVC controllers, middleware, localizers and OpenAPI in memory with test doubles.
@@ -183,14 +208,27 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Environme
 var transport = new InProcessServer();
 builder.Services.AddSingleton<IServer>(transport);
 builder.Logging.ClearProviders();
+builder.Logging.AddConsole().SetMinimumLevel(LogLevel.Error);
 builder.Services.AddRouting();
 builder.Services.AddLocalization();
 builder.Services.AddControllers(o =>
 {
     o.Conventions.Add(new KebabCaseRouteNamingConvention());
     o.Filters.Add(new AuthorizeAttribute());
+    o.Conventions.Add(new SumaqAgro.Platform.Subscriptions.Infrastructure.Interfaces.AspNetCore.Configuration.DemoPaymentsConvention(false));
 }).AddApplicationPart(typeof(UsersController).Assembly).AddApplicationPart(typeof(AuthorizationProbeController).Assembly)
-  .AddDataAnnotationsLocalization(o => o.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(IamMessages)));
+  .AddDataAnnotationsLocalization(o => o.DataAnnotationLocalizerProvider = (type, factory) =>
+      type.Namespace?.Contains("Subscriptions.Interfaces.Rest.Resources") == true
+        ? factory.Create(typeof(SumaqAgro.Platform.Subscriptions.Resources.SubscriptionsMessages))
+        : type.Namespace?.Contains("Profiles.Interfaces.Rest.Resources") == true
+            ? factory.Create(typeof(SumaqAgro.Platform.Profiles.Resources.ProfilesMessages))
+            : type.Namespace?.Contains("Farming.Interfaces.Rest.Resources") == true
+                ? factory.Create(typeof(SumaqAgro.Platform.Farming.Resources.FarmingMessages))
+                : type.Namespace?.Contains("Crop.Interfaces.Rest.Resources") == true
+                    ? factory.Create(typeof(SumaqAgro.Platform.Crop.Resources.CropMessages))
+                    : type.Namespace?.Contains("Certification.Interfaces.Rest") == true
+                            ? factory.Create(typeof(SumaqAgro.Platform.Certification.Resources.CertificationMessages))
+                            : factory.Create(typeof(IamMessages)));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSingleton<Problems>();
@@ -208,6 +246,11 @@ builder.Services.AddOpenApi(o =>
     o.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
     o.AddOperationTransformer<BearerOperationTransformer>();
 });
+ProfilesChecks.Register(builder.Services);
+SubscriptionsChecks.Register(builder.Services);
+FarmingChecks.Register(builder.Services);
+CropChecks.Register(builder.Services);
+CertificationChecks.Register(builder.Services);
 await using var app = builder.Build();
 app.UseExceptionHandler();
 app.UseRequestLocalization(new RequestLocalizationOptions().SetDefaultCulture("en").AddSupportedCultures("en", "es").AddSupportedUICultures("en", "es"));
@@ -270,8 +313,48 @@ Check(api.GetProperty("components").GetProperty("securitySchemes").TryGetPropert
     "OpenAPI declares Bearer without AddJwtBearer and keeps anonymous token endpoint public");
 Check(api.GetProperty("paths").GetProperty("/api/v1/field-plots").GetProperty("get").GetProperty("security").GetArrayLength() > 0,
     "OpenAPI marks protected operations as requiring Bearer");
+await ProfilesChecks.Run(http, token, Check);
+await SubscriptionsChecks.Run(http, token, Check);
+await FarmingChecks.Run(http, token, Check);
+await CropChecks.Run(http, token, Check);
+await CertificationChecks.Run(http, token, f.User, Check);
 await app.StopAsync();
-Console.WriteLine($"Verified {passed} Shared/IAM checks. No database or external provider was contacted.");
+var integrationOpenApi = System.Text.Json.Nodes.JsonNode.Parse(await http.GetStringAsync("/openapi/v1.json"))!;
+var bodylessOperations = new HashSet<string>
+{
+    "post /api/v1/payment-notifications",
+    "post /api/v1/password-recovery-requests",
+    "post /api/v1/password-resets"
+};
+var apiOperations = integrationOpenApi["paths"]!.AsObject()
+    .Where(path => path.Key.StartsWith("/api/v1/", StringComparison.Ordinal))
+    .SelectMany(path => path.Value!.AsObject()
+        .Where(operation => operation.Key is "get" or "post" or "put" or "patch" or "delete")
+        .Select(operation => (Key: operation.Key + " " + path.Key, Operation: operation.Value!)))
+    .ToArray();
+Check(apiOperations.Where(operation => !bodylessOperations.Contains(operation.Key)).All(operation =>
+        operation.Operation["responses"]!.AsObject().Any(response => response.Key.StartsWith('2') &&
+            response.Value?["content"]?.AsObject().Any(media => media.Value?["schema"] is not null) == true)),
+    "OpenAPI describes successful response bodies for every API operation returning data");
+Check(integrationOpenApi["paths"]!["/api/v1/harvest-batches"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["type"]!.GetValue<string>() == "array",
+    "OpenAPI harvest workspace response is an array of batch-certificate entries");
+Check(integrationOpenApi["components"]!["schemas"]!["CampaignLedgerResource"]!["properties"]!["cropCampaignId"] is not null,
+    "OpenAPI ledger resource preserves cropCampaignId for frontend adapters");
+
+if (args.Length == 2 && args[0] == "--export-openapi")
+{
+    var document = integrationOpenApi;
+    var paths = document["paths"]!.AsObject();
+    foreach (var route in paths.Select(entry => entry.Key).Where(route => !route.StartsWith("/api/v1/", StringComparison.Ordinal)).ToArray())
+        paths.Remove(route);
+    document.AsObject().Remove("servers");
+    var destination = Path.GetFullPath(args[1]);
+    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+    await File.WriteAllTextAsync(destination, document.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    Console.WriteLine("Exported API contracts without verification-only routes.");
+}
+
+Console.WriteLine($"Verified {passed} Shared/IAM/Profiles/Subscriptions/Farming/Crop/Certification checks. No database or external provider was contacted.");
 
 internal sealed class ProbeRepository<T>(AppDbContext context) : BaseRepository<T>(context) where T : class
 ;

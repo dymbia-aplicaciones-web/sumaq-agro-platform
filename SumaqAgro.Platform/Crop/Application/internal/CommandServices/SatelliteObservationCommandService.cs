@@ -1,62 +1,76 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using MySql.Data.MySqlClient;
 using SumaqAgro.Platform.Crop.Application.CommandServices;
 using SumaqAgro.Platform.Crop.Application.Internal.OutboundServices;
+using SumaqAgro.Platform.Crop.Domain.Model;
 using SumaqAgro.Platform.Crop.Domain.Model.Aggregates;
 using SumaqAgro.Platform.Crop.Domain.Model.Commands;
 using SumaqAgro.Platform.Crop.Domain.Repositories;
 using SumaqAgro.Platform.Shared.Application.Model;
-using SumaqAgro.Platform.Shared.Domain.Model.Errors;
 using SumaqAgro.Platform.Shared.Domain.Repositories;
-
 namespace SumaqAgro.Platform.Crop.Application.Internal.CommandServices;
-
-public sealed class SatelliteObservationCommandService(IMonitoringPlots plots, ISatelliteImagery imagery,
-    ICropRepository repository, IUnitOfWork work) : ISatelliteObservationCommandService
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using MySql.Data.MySqlClient;
+public class SatelliteObservationCommandService(ISatelliteObservationRepository repository,IExternalFarmingService farming,
+    ISatelliteImagery imagery,IUnitOfWork uow,TimeProvider clock,IConfiguration configuration) : ISatelliteObservationCommandService
 {
-    public async Task<Result<SatelliteObservation>> ImportAsync(ImportSatelliteObservationCommand command, CancellationToken ct)
+    private readonly DateTimeOffset _archiveStart=configuration.GetValue("Crop:Satellite:ArchiveStart",new DateTimeOffset(2018,1,1,0,0,0,TimeSpan.Zero));
+    public async Task<Result<SatelliteObservation>> Handle(RecordSatelliteObservationCommand c,CancellationToken ct)
     {
-        var start = command.Start.ToUnixTimeSeconds();
-        var end = command.End.ToUnixTimeSeconds();
-        if (start >= end) return Fail(Error.Validation("SatelliteRange", "Start must precede end at whole-second precision."));
-
-        var plot = await plots.FindOwnedAsync(command.PlotId, command.UserId, ct);
-        if (plot is null)
-            return Fail(Error.NotFound("FieldPlot", "Field plot not found."));
-        if (string.IsNullOrWhiteSpace(plot.PolygonId))
-            return Fail(Error.Conflict("FieldPlot", "The plot must be linked to a monitoring polygon."));
-
-        SatelliteMeasurement? capture;
-        try { capture = await imagery.FindLatestAsync(plot.PolygonId, start, end, ct); }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException ||
-                                    ex is OperationCanceledException && !ct.IsCancellationRequested)
+        try { var e=new SatelliteObservation(c.PlotId,c.CapturedAt,c.Source,c.NdviMean,c.NdwiMean,c.CloudCoveragePercent,c.SurfaceTempKelvin); await repository.AddAsync(e,ct); await uow.CompleteAsync(ct); return Result<SatelliteObservation>.Success(e); }
+        catch(ArgumentException) { return CropResults.Fail<SatelliteObservation>(CropError.InvalidData); }
+    }
+    public async Task<Result<SatelliteObservation>> Handle(ImportSatelliteObservationCommand c,CancellationToken ct)
+    {
+        if(c.PlotId <= 0 || c.UserId <= 0 || c.Start.ToUnixTimeSeconds() >= c.End.ToUnixTimeSeconds()) return CropResults.Fail<SatelliteObservation>(CropError.InvalidData);
+        var access=await Polygon(c.PlotId,c.UserId,ct); if(access.IsFailure) return CropResults.Fail<SatelliteObservation>((CropError)access.Error!);
+        try { return await SaveMeasurement(c.PlotId,access.Value!,await imagery.FindLatestAsync(access.Value!,c.Start.ToUnixTimeSeconds(),c.End.ToUnixTimeSeconds(),ct),ct); }
+        catch(Exception e) when(IsProviderError(e,ct)) { return CropResults.Fail<SatelliteObservation>(CropError.ProviderUnavailable); }
+    }
+    public async Task<Result<SatelliteObservation>> Handle(RequestSatelliteObservationImportCommand c,CancellationToken ct)
+    {
+        if(c.PlotId <= 0 || c.UserId <= 0) return CropResults.Fail<SatelliteObservation>(CropError.InvalidData);
+        var access=await Polygon(c.PlotId,c.UserId,ct); if(access.IsFailure) return CropResults.Fail<SatelliteObservation>((CropError)access.Error!);
+        try
         {
-            return Fail(Error.Unexpected("SatelliteProvider", "Could not read measurements from AgroMonitoring."));
+            var end=clock.GetUtcNow(); SatelliteMeasurement? partial=null;
+            while(end > _archiveStart)
+            {
+                var start=end.AddDays(-365); if(start < _archiveStart) start=_archiveStart;
+                var capture=await imagery.FindLatestAsync(access.Value!,start.ToUnixTimeSeconds(),end.ToUnixTimeSeconds(),ct);
+                if(capture is not null) { if(capture.Ndvi is not null && capture.Ndwi is not null) return await SaveMeasurement(c.PlotId,access.Value!,capture,ct); partial ??= capture; }
+                end=start;
+            }
+            return await SaveMeasurement(c.PlotId,access.Value!,partial,ct);
         }
-        if (capture is null) return Fail(Error.NotFound("SatelliteObservation", "No observation found in this period."));
-
-        var identity = FormattableString.Invariant($"{command.PlotId}|{capture.Timestamp}|{capture.Source}");
-        var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
-        var existing = await repository.FindImportedObservationAsync(key, ct);
-        if (existing is not null) return Result<SatelliteObservation>.Success(existing);
-
-        var observation = new SatelliteObservation(command.PlotId, DateTimeOffset.FromUnixTimeSeconds(capture.Timestamp),
-            capture.Source, capture.Ndvi, capture.Ndwi, capture.Clouds, null);
-        observation.MarkImported(key);
-        repository.Add(observation);
-        try { await work.CompleteAsync(ct); }
-        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
+        catch(Exception e) when(IsProviderError(e,ct)) { return CropResults.Fail<SatelliteObservation>(CropError.ProviderUnavailable); }
+    }
+    private async Task<Result<string>> Polygon(long plotId,long userId,CancellationToken ct)
+    {
+        if(await farming.FetchOwner(plotId,ct) != userId) return CropResults.Fail<string>(CropError.FieldPlotNotFound);
+        var polygon=await farming.FetchPolygon(plotId,ct); return string.IsNullOrWhiteSpace(polygon) ? CropResults.Fail<string>(CropError.MonitoringPolygonRequired) : Result<string>.Success(polygon);
+    }
+    private async Task<Result<SatelliteObservation>> SaveMeasurement(long plotId,string polygon,SatelliteMeasurement? capture,CancellationToken ct)
+    {
+        if(capture is null) return CropResults.Fail<SatelliteObservation>(CropError.SatelliteObservationNotFound);
+        if(await farming.FetchPolygon(plotId,ct) != polygon) return CropResults.Fail<SatelliteObservation>(CropError.MonitoringPolygonChanged);
+        var at=DateTimeOffset.FromUnixTimeSeconds(capture.Timestamp);
+        var observation=new SatelliteObservation(plotId,at,capture.Source,capture.Ndvi,capture.Ndwi,capture.Clouds,null);
+        var existing=await repository.FindCapture(plotId,at,observation.Source,ct);
+        if(existing is not null) return Result<SatelliteObservation>.Success(existing);
+        // Retain the existing .NET hash format; tuple lookup also recognizes manual and legacy captures.
+        var identity=FormattableString.Invariant($"{plotId}|{capture.Timestamp}|{observation.Source}");
+        var key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity))); observation.MarkImported(key);
+        await repository.AddAsync(observation,ct);
+        try { await uow.CompleteAsync(ct); }
+        catch(DbUpdateException e) when(e.InnerException is MySqlException { Number:1062 })
         {
-            existing = await repository.FindImportedObservationAsync(key, ct);
-            if (existing is null) throw;
+            repository.DiscardPending(observation);
+            existing=await repository.FindImportKey(key,ct); if(existing is null) throw;
             return Result<SatelliteObservation>.Success(existing);
         }
-
         return Result<SatelliteObservation>.Success(observation);
     }
-
-    private static Result<SatelliteObservation> Fail(Error error) => Result<SatelliteObservation>.Failure(error);
+    private static bool IsProviderError(Exception e,CancellationToken ct) => e is MonitoringUnavailableException or HttpRequestException or JsonException or ArgumentException || e is OperationCanceledException && !ct.IsCancellationRequested;
 }
