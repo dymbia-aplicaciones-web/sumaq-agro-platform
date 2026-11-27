@@ -1,17 +1,12 @@
 using System.ComponentModel.DataAnnotations;
-using SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects;
-
 namespace SumaqAgro.Platform.Profiles.Interfaces.Rest.Resources;
 
-/// <summary>
-///     Register cooperative resource for the REST API.
-/// </summary>
-/// <param name="Ruc">The tax identifier of the cooperative.</param>
-/// <param name="BusinessName">The registered name of the cooperative.</param>
-/// <param name="Region">The region the cooperative operates in.</param>
-/// <param name="ManagerUserId">The IAM account of the director.</param>
 public record RegisterCooperativeResource(
-    [property: Required, RegularExpression(Ruc.Pattern)] string Ruc,
-    [property: Required, StringLength(255)] string BusinessName,
-    [property: Required, StringLength(255)] string Region,
-    [property: Range(1, long.MaxValue)] long ManagerUserId);
+    [param: Required(ErrorMessage = "Required")] [param: RegularExpression("^[0-9]{11}$", ErrorMessage = "RegularExpression")] string Ruc,
+    [param: Required(ErrorMessage = "Required")] [param: StringLength(150, ErrorMessage = "StringLength")] string BusinessName,
+    [param: Required(ErrorMessage = "Required")] [param: StringLength(100, ErrorMessage = "StringLength")] string Region,
+    [param: Range(1, long.MaxValue, ErrorMessage = "Range")] long ManagerUserId,
+    [param: EmailAddress(ErrorMessage = "EmailAddress")] [param: StringLength(150, ErrorMessage = "StringLength")] string? InstitutionalEmail = null,
+    [param: StringLength(150, ErrorMessage = "StringLength")] string? LegalRepresentative = null,
+    [param: StringLength(255, ErrorMessage = "StringLength")] string? HeadquartersAddress = null,
+    [param: StringLength(15, ErrorMessage = "StringLength")] string? SwitchboardPhone = null);
