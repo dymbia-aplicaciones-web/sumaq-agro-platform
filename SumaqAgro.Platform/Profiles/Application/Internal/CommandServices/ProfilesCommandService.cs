@@ -22,7 +22,7 @@ public sealed class ProfilesCommandService(IProfilesRepository profiles, IUnitOf
         var profile = await profiles.FindProfileAsync(userId, cancellationToken);
         if (profile is null) return Result<Profile>.Failure(ProfilesErrors.ProfileNotFound);
 
-        profile.Update(firstName, lastName, phoneNumber, photoUrl, language);
+        profile.Update(command);
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<Profile>.Success(profile);
     }
@@ -33,7 +33,8 @@ public sealed class ProfilesCommandService(IProfilesRepository profiles, IUnitOf
         if (cooperative is null)
             return Result<Cooperative>.Failure(ProfilesErrors.CooperativeNotFound);
 
-        cooperative.Update(command.Ruc.Value, command.Name.Trim(), command.Region.Trim(), command.ManagerId);
+        cooperative.Update(new UpdateCooperativeCommand(id, command.Ruc, command.Name.Trim(),
+            command.Region.Trim(), command.ManagerUserId));
         try
         {
             await unitOfWork.CompleteAsync(ct);
@@ -46,7 +47,7 @@ public sealed class ProfilesCommandService(IProfilesRepository profiles, IUnitOf
     }
 
     public Task<Result<Cooperative>> RegisterAsync(RegisterCooperativeCommand command, CancellationToken cancellationToken) =>
-        SaveAsync(new Cooperative(command.Ruc.Value, command.Name.Trim(), command.Region.Trim(), command.ManagerId), profiles.AddCooperative, ProfilesErrors.DuplicateRuc, cancellationToken);
+        SaveAsync(new Cooperative(command.Ruc.Value, command.Name.Trim(), command.Region.Trim(), command.ManagerUserId), profiles.AddCooperative, ProfilesErrors.DuplicateRuc, cancellationToken);
 
     public async Task<Result<CooperativeMember>> AddMemberAsync(AddCooperativeMemberCommand command, CancellationToken cancellationToken)
     {
@@ -74,7 +75,7 @@ public sealed class ProfilesCommandService(IProfilesRepository profiles, IUnitOf
             return Result<AgronomistAssignment>.Failure(error);
 
         var result = await SaveAsync(new AgronomistAssignment(command.CooperativeId, command.AgronomistUserId, command.PlotId),
-            profiles.AddAssignment, ProfilesErrors.ActiveAssignment, ct);
+            profiles.AddAssignment, ProfilesErrors.PlotAlreadyAssigned, ct);
         if (!result.IsFailure) await transaction.CommitAsync(ct);
         return result;
     }

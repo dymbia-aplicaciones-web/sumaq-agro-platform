@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
@@ -25,7 +27,7 @@ public class AuthorizeAttribute(params ERoles[] roles) : Attribute, IAuthorizati
     /// <param name="context">The authorization filter context.</param>
     public void OnAuthorization(AuthorizationFilterContext context)
     {
-        var allowAnonymous = context.ActionDescriptor.EndpointMetadata.OfType<AllowAnonymousAttribute>().Any();
+        var allowAnonymous = context.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any();
         if (allowAnonymous) return;
 
         // Verify a user is signed in by checking the item set by RequestAuthorizationMiddleware

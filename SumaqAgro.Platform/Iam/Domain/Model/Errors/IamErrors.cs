@@ -7,6 +7,10 @@ namespace SumaqAgro.Platform.Iam.Domain.Model.Errors;
 /// </summary>
 public static class IamErrors
 {
+    public static readonly Error InvalidPassword = Error.Validation("Iam.InvalidPassword",
+        "Use at least 8 characters and at most 72 UTF-8 bytes.");
+    public static readonly Error InvalidRegistrationData = Error.Validation("Iam.InvalidRegistrationData",
+        "The registration data is invalid.");
     public static readonly Error InvalidCredentials =
         Error.Unauthorized("Iam.InvalidCredentials", "Invalid email or password.");
 
@@ -20,7 +24,7 @@ public static class IamErrors
         Error.NotFound("Iam.RoleNotFound", "The specified role was not found.");
 
     public static readonly Error InvalidPasswordResetToken =
-        Error.Validation("Iam.InvalidPasswordResetToken", "The password reset token is invalid or already used.");
+        Error.Validation("Iam.InvalidPasswordResetToken", "The password reset link is invalid or has expired.");
 
     public static readonly Error PasswordResetTokenExpired =
         Error.Validation("Iam.PasswordResetTokenExpired", "The password reset token has expired.");

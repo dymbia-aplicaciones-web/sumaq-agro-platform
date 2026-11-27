@@ -16,9 +16,17 @@ namespace SumaqAgro.Platform.Profiles.Application.Acl;
 public class ProfilesContextFacade(
     IProfileRepository profileRepository,
     IProfileQueryService profileQueryService,
-    ICooperativeRepository cooperativeRepository)
+    ICooperativeRepository cooperativeRepository,
+    ICooperativeCommandService cooperativeCommandService)
     : IProfilesContextFacade
 {
+    public async Task AcceptAgronomistInvitations(long userId, string email, CancellationToken cancellationToken)
+    {
+        if (userId <= 0 || string.IsNullOrWhiteSpace(email)) return;
+        var result = await cooperativeCommandService.Handle(new AcceptAgronomistInvitationsCommand(email), cancellationToken);
+        if (result.IsFailure) throw new InvalidOperationException(result.Message);
+    }
+
     /// <inheritdoc />
     public Task<bool> MemberBelongsAsync(long cooperativeId, long memberId, CancellationToken cancellationToken) =>
         cooperativeRepository.MemberBelongsAsync(cooperativeId, memberId, cancellationToken);

@@ -38,9 +38,11 @@ using SumaqAgro.Platform.Iam.Application.Internal.OutboundServices;
 using SumaqAgro.Platform.Iam.Application.Internal.QueryServices;
 using SumaqAgro.Platform.Iam.Application.QueryServices;
 using SumaqAgro.Platform.Iam.Domain.Repositories;
-using SumaqAgro.Platform.Iam.Infrastructure.Acl;
 using SumaqAgro.Platform.Iam.Infrastructure.Email;
-using SumaqAgro.Platform.Iam.Infrastructure.Hashing.BCrypt;
+using SumaqAgro.Platform.Iam.Infrastructure.Hashing.BCrypt.Services;
+using SumaqAgro.Platform.Iam.Infrastructure.Email.Brevo.Services;
+using SumaqAgro.Platform.Iam.Infrastructure.Email.Configuration;
+using SumaqAgro.Platform.Iam.Infrastructure.Tokens.Recovery;
 using SumaqAgro.Platform.Iam.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using SumaqAgro.Platform.Iam.Infrastructure.Tokens.Jwt.Configuration;
@@ -91,8 +93,16 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
-builder.Services.AddControllers(options => options.Conventions.Add(new KebabCaseRouteNamingConvention()))
-    .AddDataAnnotationsLocalization();
+builder.Services.AddControllers(options =>
+    {
+        options.Conventions.Add(new KebabCaseRouteNamingConvention());
+        options.Filters.Add(new SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes.AuthorizeAttribute());
+    })
+    .AddDataAnnotationsLocalization(options =>
+        options.DataAnnotationLocalizerProvider = (type, factory) =>
+            type.Namespace?.StartsWith("SumaqAgro.Platform.Iam.Interfaces.Rest.Resources", StringComparison.Ordinal) == true
+                ? factory.Create(typeof(IamMessages))
+                : factory.Create(type));
 
 // Add ProblemDetails and ExceptionHandler services
 builder.Services.AddProblemDetails();
@@ -148,6 +158,7 @@ builder.Services.AddSingleton<ProblemDetailsFactory>();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    options.AddOperationTransformer<BearerOperationTransformer>();
     options.AddDocumentTransformer((document, _, _) =>
     {
         document.Info.Title = "SumaqAgro API";
@@ -184,11 +195,19 @@ builder.Services.AddScoped<IRoleCommandService, RoleCommandService>();
 builder.Services.AddScoped<IPasswordRecoveryService, PasswordRecoveryService>();
 builder.Services.AddScoped<IUserQueryService, UserQueryService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
-builder.Services.AddSingleton<IHashingService, BCryptHashingService>();
+builder.Services.AddScoped<IHashingService, HashingService>();
+builder.Services.AddScoped<IPasswordResetTokenCodec, SecurePasswordResetTokenCodec>();
 builder.Services.AddScoped<IInitialProfiles, InitialProfiles>();
 builder.Services.AddScoped<IIamContextFacade, IamContextFacade>();
-builder.Services.AddHttpClient<IPasswordResetEmail, BrevoPasswordResetEmail>(client =>
-    client.Timeout = TimeSpan.FromSeconds(10)).RemoveAllLoggers();
+builder.Services.Configure<PasswordRecoverySettings>(builder.Configuration.GetSection("Iam:PasswordRecovery"));
+if (builder.Configuration.GetValue<bool>("Iam:PasswordRecovery:Enabled"))
+    builder.Services.AddHttpClient<IPasswordResetEmail, BrevoPasswordResetEmail>(client =>
+    {
+        client.BaseAddress = new Uri("https://api.brevo.com/");
+        client.Timeout = TimeSpan.FromSeconds(8);
+    }).RemoveAllLoggers();
+else
+    builder.Services.AddScoped<IPasswordResetEmail, DisabledPasswordResetEmail>();
 builder.Services.AddHostedService<ApplicationReadyEventHandler>();
 
 // Profiles Bounded Context Injection Configuration

@@ -9,7 +9,7 @@ namespace SumaqAgro.Platform.Iam.Infrastructure.Tokens.Jwt.Configuration;
 public class TokenSettings
 {
     /// <summary>
-    ///     Gets or sets the secret used to sign the tokens.
+    ///     Gets or sets the Base64-encoded signing key, matching Spring's authorization.jwt.secret.
     /// </summary>
     public required string Secret { get; set; }
 

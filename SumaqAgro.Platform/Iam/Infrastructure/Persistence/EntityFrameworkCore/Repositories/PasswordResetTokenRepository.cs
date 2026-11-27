@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
+using SumaqAgro.Platform.Iam.Domain.Model.Entities;
 using SumaqAgro.Platform.Iam.Domain.Repositories;
 using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 

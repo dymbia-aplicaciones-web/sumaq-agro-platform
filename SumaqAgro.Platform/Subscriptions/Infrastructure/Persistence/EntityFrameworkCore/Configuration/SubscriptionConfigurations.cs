@@ -1,3 +1,4 @@
+using SumaqAgro.Platform.Subscriptions.Domain.Model.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
@@ -13,9 +14,9 @@ public sealed class PlanConfiguration : IEntityTypeConfiguration<Plan>
         builder.HasKey(plan => plan.Code);
         builder.Property(plan => plan.Code).HasMaxLength(32);
         builder.HasData(
-            new Plan("SEED", 49m, 490m, 4, 0, 0),
-            new Plan("COOPERATIVE_PRO", 189m, 1890m, 50, 50, 0),
-            new Plan("TECHNICAL_ADVISOR", 89m, 890m, 0, 0, 20));
+            new Plan(EPlanCode.Seed, 49m, 490m, 4, 0, 0),
+            new Plan(EPlanCode.CooperativePro, 189m, 1890m, 50, 50, 0),
+            new Plan(EPlanCode.TechnicalAdvisor, 89m, 890m, 0, 0, 20));
     }
 }
 

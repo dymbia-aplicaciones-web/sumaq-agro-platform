@@ -1,3 +1,4 @@
+using SumaqAgro.Platform.Subscriptions.Domain.Model.ValueObjects;
 using SumaqAgro.Platform.Subscriptions.Domain.Repositories;
 using SumaqAgro.Platform.Subscriptions.Interfaces.Acl;
 
@@ -10,10 +11,10 @@ public sealed class AdvisorSubscriptionFacade(ISubscriptionsRepository subscript
     {
         var subscription = await subscriptions.FindSubscriptionAsync(userId, ct);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(clock.GetUtcNow(), "America/Lima").DateTime);
-        if (subscription is not { PlanCode: "TECHNICAL_ADVISOR" } || today < subscription.StartDate || today > subscription.EndDate)
+        if (subscription is not { PlanCode: EPlanCode.TechnicalAdvisor } || today < subscription.StartDate || today > subscription.EndDate)
             return null;
 
-        var plan = await subscriptions.FindPlanAsync(subscription.PlanCode, ct);
+        var plan = await subscriptions.FindPlanAsync(subscription.PlanCode.ToCode(), ct);
         return plan?.SupervisedPlotLimit ?? 0;
     }
 

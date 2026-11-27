@@ -243,4 +243,13 @@
     <data name="CertificationError.InternalServerError" xml:space="preserve">
         <value>Internal server error</value>
     </data>
+  <data name="IamError.InvalidPassword" xml:space="preserve"><value>Invalid password</value></data>
+  <data name="IamError.InvalidPassword.Detail" xml:space="preserve"><value>Use at least 8 characters and at most 72 UTF-8 bytes.</value></data>
+  <data name="IamError.InvalidRegistrationData" xml:space="preserve"><value>Invalid registration data</value></data>
+  <data name="IamError.InvalidRegistrationData.Detail" xml:space="preserve"><value>The registration data is invalid.</value></data>
+  <data name="IamError.InvalidCredentials.Detail" xml:space="preserve"><value>Invalid email or password.</value></data>
+  <data name="IamError.EmailAlreadyRegistered.Detail" xml:space="preserve"><value>The specified email is already registered.</value></data>
+  <data name="IamError.RoleNotFound.Detail" xml:space="preserve"><value>The specified role was not found.</value></data>
+  <data name="IamError.UserNotFound.Detail" xml:space="preserve"><value>The specified user was not found.</value></data>
+  <data name="IamError.InvalidPasswordResetToken.Detail" xml:space="preserve"><value>The password reset link is invalid or has expired.</value></data>
 </root>

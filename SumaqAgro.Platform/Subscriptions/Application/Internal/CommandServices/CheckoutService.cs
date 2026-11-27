@@ -30,21 +30,22 @@ public sealed class CheckoutService(ISubscriptionsRepository repository, IUnitOf
         if (plan is null) return Result<Payment>.Failure(SubscriptionErrors.PlanNotFound);
         await using var transaction = await repository.BeginAccountUpdateAsync(userId, ct);
         var subscription = await repository.FindTrackedSubscriptionAsync(userId, ct);
-        if (subscription is not null && subscription.PlanCode != planCode)
+        if (subscription is not null && subscription.PlanCode.ToCode() != planCode)
             return Result<Payment>.Failure(SubscriptionErrors.PlanMismatch);
 
         var now = time.GetUtcNow();
         var monthly = cycle == BillingCycle.MONTHLY;
-        var payment = new Payment($"demo-{Guid.NewGuid()}", userId, planCode, cycle.ToString(),
-            monthly ? plan.MonthlyPrice : plan.AnnualPrice, outcome, now);
+        var payment = new Payment($"demo-{Guid.NewGuid()}", userId, PlanCodeExtensions.ToPlanCode(planCode)!.Value, BillingCycleExtensions.ToBillingCycle(cycle.ToString())!.Value,
+            monthly ? plan.MonthlyPrice : plan.AnnualPrice, Enum.Parse<EPaymentStatus>(outcome, true), now);
         if (outcome == "COMPLETED")
         {
             var start = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, BillingZone).DateTime);
             var months = monthly ? 1 : 12;
             if (subscription is null)
-                subscription = new Subscription(userId, planCode, cycle.ToString(), start, start.AddMonths(months));
+                subscription = new Subscription(userId, PlanCodeExtensions.ToPlanCode(planCode)!.Value,
+                    BillingCycleExtensions.ToBillingCycle(cycle.ToString())!.Value, start, start.AddMonths(months));
             else
-                subscription.Renew(cycle.ToString(), start, months);
+                subscription.Renew(BillingCycleExtensions.ToBillingCycle(cycle.ToString())!.Value, start);
         }
 
         payment.Subscription = subscription;

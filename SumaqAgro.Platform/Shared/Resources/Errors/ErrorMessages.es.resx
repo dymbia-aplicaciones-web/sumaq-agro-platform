@@ -243,4 +243,13 @@
     <data name="CertificationError.InternalServerError" xml:space="preserve">
         <value>Error interno del servidor</value>
     </data>
+  <data name="IamError.InvalidPassword" xml:space="preserve"><value>Contraseña inválida</value></data>
+  <data name="IamError.InvalidPassword.Detail" xml:space="preserve"><value>Usa al menos 8 caracteres y como máximo 72 bytes UTF-8.</value></data>
+  <data name="IamError.InvalidRegistrationData" xml:space="preserve"><value>Datos de registro inválidos</value></data>
+  <data name="IamError.InvalidRegistrationData.Detail" xml:space="preserve"><value>Los datos de registro no son válidos.</value></data>
+  <data name="IamError.InvalidCredentials.Detail" xml:space="preserve"><value>Correo o contraseña incorrectos.</value></data>
+  <data name="IamError.EmailAlreadyRegistered.Detail" xml:space="preserve"><value>El correo indicado ya está registrado.</value></data>
+  <data name="IamError.RoleNotFound.Detail" xml:space="preserve"><value>No se encontró el rol indicado.</value></data>
+  <data name="IamError.UserNotFound.Detail" xml:space="preserve"><value>No se encontró el usuario indicado.</value></data>
+  <data name="IamError.InvalidPasswordResetToken.Detail" xml:space="preserve"><value>El enlace de recuperación no es válido o ha expirado.</value></data>
 </root>

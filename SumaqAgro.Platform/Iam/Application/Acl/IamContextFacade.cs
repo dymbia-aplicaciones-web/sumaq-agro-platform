@@ -12,6 +12,18 @@ namespace SumaqAgro.Platform.Iam.Application.Acl;
 /// <param name="userQueryService">The user query service.</param>
 public class IamContextFacade(IUserQueryService userQueryService) : IIamContextFacade
 {
+    public async Task<long> FetchUserIdByEmail(string email, CancellationToken cancellationToken) =>
+        string.IsNullOrWhiteSpace(email) ? 0 :
+            (await FetchAccountByEmail(email, cancellationToken))?.Id ?? 0;
+
+    public async Task<string> FetchEmailByUserId(long userId, CancellationToken cancellationToken) =>
+        userId <= 0 ? string.Empty :
+            (await FetchAccountByUserId(userId, cancellationToken))?.Email ?? string.Empty;
+
+    public async Task<bool> UserHasRole(long userId, string roleName, CancellationToken cancellationToken) =>
+        userId > 0 && roleName is not null &&
+            (await FetchAccountByUserId(userId, cancellationToken))?.HasRole(roleName) == true;
+
     /// <inheritdoc />
     public async Task<IamAccount?> FetchAccountByEmail(string email, CancellationToken cancellationToken)
     {

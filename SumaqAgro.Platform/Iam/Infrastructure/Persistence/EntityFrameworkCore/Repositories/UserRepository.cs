@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
 using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
 using SumaqAgro.Platform.Iam.Domain.Repositories;
@@ -28,7 +27,7 @@ public class UserRepository(AppDbContext context) : BaseRepository<User>(context
 
     /// <inheritdoc />
     public async Task<IUserRegistrationTransaction> BeginRegistrationAsync(CancellationToken cancellationToken) =>
-        new RegistrationTransaction(await Context.Database.BeginTransactionAsync(cancellationToken));
+        new UserRegistrationTransaction(await Context.Database.BeginTransactionAsync(cancellationToken));
 
     /// <inheritdoc />
     public void Detach(User user) => Context.Entry(user).State = EntityState.Detached;
@@ -55,9 +54,4 @@ public class UserRepository(AppDbContext context) : BaseRepository<User>(context
             .Include(user => user.Roles)
             .ToListAsync(cancellationToken);
 
-    private sealed class RegistrationTransaction(IDbContextTransaction transaction) : IUserRegistrationTransaction
-    {
-        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
-        public ValueTask DisposeAsync() => transaction.DisposeAsync();
-    }
 }

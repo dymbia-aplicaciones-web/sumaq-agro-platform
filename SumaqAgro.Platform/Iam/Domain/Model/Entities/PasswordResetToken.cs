@@ -1,6 +1,6 @@
 using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
 
-namespace SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
+namespace SumaqAgro.Platform.Iam.Domain.Model.Entities;
 
 /// <summary>
 ///     Single use token that authorizes replacing the password of a <see cref="User" />.
@@ -18,6 +18,9 @@ public class PasswordResetToken
     /// <param name="expiresAt">The UTC instant after which the token is no longer valid.</param>
     public PasswordResetToken(string digest, UserId userId, DateTime expiresAt)
     {
+        if (userId.Value <= 0) throw new ArgumentOutOfRangeException(nameof(userId));
+        if (digest.Length != 64 || !System.Text.RegularExpressions.Regex.IsMatch(digest, "^[0-9a-f]{64}$"))
+            throw new ArgumentException("A SHA-256 hex digest is required.", nameof(digest));
         Digest = digest;
         UserId = userId;
         ExpiresAt = expiresAt;
@@ -26,8 +29,9 @@ public class PasswordResetToken
     /// <summary>
     ///     Parameterless constructor required by the persistence layer.
     /// </summary>
-    public PasswordResetToken() : this(string.Empty, new UserId(0), DateTime.UnixEpoch)
+    private PasswordResetToken()
     {
+        Digest = string.Empty;
     }
 
     /// <summary>

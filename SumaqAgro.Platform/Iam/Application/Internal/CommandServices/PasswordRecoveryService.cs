@@ -1,12 +1,11 @@
-using System.Security.Cryptography;
 using System.Text;
-using Microsoft.AspNetCore.WebUtilities;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SumaqAgro.Platform.Iam.Application.CommandServices;
 using SumaqAgro.Platform.Iam.Application.Internal.OutboundServices;
 using SumaqAgro.Platform.Iam.Domain.Model;
-using SumaqAgro.Platform.Iam.Domain.Model.Aggregates;
 using SumaqAgro.Platform.Iam.Domain.Model.Commands;
+using SumaqAgro.Platform.Iam.Domain.Model.Entities;
 using SumaqAgro.Platform.Iam.Domain.Model.Errors;
 using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
 using SumaqAgro.Platform.Iam.Domain.Repositories;
@@ -15,93 +14,59 @@ using SumaqAgro.Platform.Shared.Domain.Repositories;
 
 namespace SumaqAgro.Platform.Iam.Application.Internal.CommandServices;
 
-/// <summary>
-///     Password recovery command service.
-/// </summary>
-/// <param name="userRepository">The user repository.</param>
-/// <param name="passwordResetTokenRepository">The password reset token repository.</param>
-/// <param name="passwordResetEmail">The password reset email sender.</param>
-/// <param name="hashingService">The hashing service.</param>
-/// <param name="unitOfWork">The unit of work.</param>
-/// <param name="timeProvider">The time provider.</param>
-/// <param name="logger">The logger.</param>
 public class PasswordRecoveryService(
     IUserRepository userRepository,
     IPasswordResetTokenRepository passwordResetTokenRepository,
     IPasswordResetEmail passwordResetEmail,
+    IPasswordResetTokenCodec tokenCodec,
     IHashingService hashingService,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider,
-    ILogger<PasswordRecoveryService> logger)
-    : IPasswordRecoveryService
+    TimeProvider timeProvider) : IPasswordRecoveryService
 {
-    private const int TokenLifetimeInMinutes = 15;
-
-    /// <inheritdoc />
     public async Task<Result> Handle(RequestPasswordResetCommand command, CancellationToken cancellationToken)
     {
+        // Spring does not issue or store a token when recovery email is disabled.
+        if (!passwordResetEmail.IsEnabled) return Result.Success();
         var user = await userRepository.FindByEmailAsync(new EmailAddress(command.Email), cancellationToken);
-
-        // The answer never reveals whether the email is registered
         if (user is null) return Result.Success();
 
-        var secret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        var expiresAt = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(TokenLifetimeInMinutes);
-        passwordResetTokenRepository.Add(new PasswordResetToken(Digest(secret), user.Id, expiresAt));
+        var secret = tokenCodec.Generate();
+        var expiresAt = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(30);
+        passwordResetTokenRepository.Add(new PasswordResetToken(tokenCodec.Hash(secret), user.Id, expiresAt));
         await unitOfWork.CompleteAsync(cancellationToken);
-
-        try
-        {
-            await passwordResetEmail.SendAsync(user.Email, secret, cancellationToken);
-        }
-        catch (HttpRequestException)
-        {
-            logger.LogWarning("The password recovery email provider could not deliver a message.");
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            logger.LogWarning("The password recovery email provider timed out.");
-        }
-
+        await passwordResetEmail.SendAsync(user.Email, secret, cancellationToken);
         return Result.Success();
     }
 
-    /// <inheritdoc />
     public async Task<Result> Handle(ResetPasswordCommand command, CancellationToken cancellationToken)
     {
-        if (Encoding.UTF8.GetByteCount(command.NewPassword) > 72)
-            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
+        if (string.IsNullOrWhiteSpace(command.NewPassword) || command.NewPassword.Length < 8 ||
+            Encoding.UTF8.GetByteCount(command.NewPassword) > 72)
+            return Result.Failure(IamErrors.InvalidPassword, IamError.InvalidPassword);
+        if (command.Token is null || command.Token.Length != 43 || !Regex.IsMatch(command.Token, "^[A-Za-z0-9_-]{43}$"))
+            return InvalidToken();
 
-        var token = await passwordResetTokenRepository.FindByDigestAsync(Digest(command.Token), cancellationToken);
-        if (token is null)
-            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
-
+        var token = await passwordResetTokenRepository.FindByDigestAsync(tokenCodec.Hash(command.Token), cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (token.IsExpired(now))
-            return Result.Failure(IamErrors.PasswordResetTokenExpired, IamError.PasswordResetTokenExpired);
-
-        if (!token.TryConsume(now))
-            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
-
+        if (token is null || token.Used || token.IsExpired(now)) return InvalidToken();
         var user = await userRepository.FindByIdAsync(token.UserId.Value, cancellationToken);
-        if (user is null)
-            return Result.Failure(IamErrors.UserNotFound, IamError.UserNotFound);
+        if (user is null) return InvalidToken();
 
-        user.UpdatePasswordHash(hashingService.Hash(command.NewPassword));
-
+        var passwordHash = hashingService.HashPassword(command.NewPassword);
+        if (!token.TryConsume(timeProvider.GetUtcNow().UtcDateTime)) return InvalidToken();
+        user.UpdatePasswordHash(passwordHash);
         try
         {
+            // EF commits the password and the token concurrency check in the same SaveChanges transaction.
             await unitOfWork.CompleteAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
-            // The token was consumed concurrently
-            return Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
+            return InvalidToken();
         }
-
         return Result.Success();
     }
 
-    private static string Digest(string token) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    private static Result InvalidToken() =>
+        Result.Failure(IamErrors.InvalidPasswordResetToken, IamError.InvalidPasswordResetToken);
 }

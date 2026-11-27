@@ -5,6 +5,7 @@ namespace SumaqAgro.Platform.Profiles.Interfaces.Acl;
 /// </summary>
 public interface IProfilesContextFacade
 {
+    Task AcceptAgronomistInvitations(long userId, string email, CancellationToken cancellationToken);
     /// <summary>
     ///     Tells whether a member belongs to a cooperative.
     /// </summary>

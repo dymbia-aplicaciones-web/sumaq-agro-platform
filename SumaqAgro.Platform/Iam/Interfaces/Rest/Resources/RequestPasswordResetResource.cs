@@ -7,7 +7,7 @@ namespace SumaqAgro.Platform.Iam.Interfaces.Rest.Resources;
 /// </summary>
 /// <param name="Email">The email of the account to recover.</param>
 public record RequestPasswordResetResource(
-    [property: Required, EmailAddress, StringLength(254)]
+    [param: Required(ErrorMessage = "Required"), EmailAddress(ErrorMessage = "EmailAddress"), StringLength(254, ErrorMessage = "StringLength")]
     string Email)
 {
     /// <summary>
