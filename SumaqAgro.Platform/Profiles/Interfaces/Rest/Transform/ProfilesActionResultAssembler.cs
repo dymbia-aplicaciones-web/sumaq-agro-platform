@@ -21,16 +21,19 @@ public static class ProfilesActionResultAssembler
     {
         return error switch
         {
+            ProfilesError.CooperativeProRequired or ProfilesError.MemberQuotaExceeded or ProfilesError.MemberAccountNotFound or ProfilesError.AgronomistNotInTeam or ProfilesError.PlotOwnerNotMember or ProfilesError.AdvisorPlanRequired => StatusCodes.Status422UnprocessableEntity,
+            ProfilesError.DuplicateProfile or ProfilesError.MemberAlreadyLinked => StatusCodes.Status409Conflict,
+            ProfilesError.FieldPlotNotFound => StatusCodes.Status404NotFound,
             ProfilesError.ProfileNotFound => StatusCodes.Status404NotFound,
             ProfilesError.CooperativeNotFound => StatusCodes.Status404NotFound,
             ProfilesError.AgronomistAssignmentNotFound => StatusCodes.Status404NotFound,
             ProfilesError.CooperativeMemberNotFound => StatusCodes.Status404NotFound,
             ProfilesError.AgronomistInvitationNotFound => StatusCodes.Status404NotFound,
-            ProfilesError.DuplicateDni => StatusCodes.Status409Conflict,
+            ProfilesError.DuplicateDni => StatusCodes.Status400BadRequest,
             ProfilesError.DuplicateRuc => StatusCodes.Status409Conflict,
             ProfilesError.MemberAlreadyInCooperative => StatusCodes.Status409Conflict,
             ProfilesError.PlotAlreadyAssigned => StatusCodes.Status409Conflict,
-            ProfilesError.AdvisorPlotQuotaExceeded => StatusCodes.Status409Conflict,
+            ProfilesError.AdvisorPlotQuotaExceeded => StatusCodes.Status422UnprocessableEntity,
             ProfilesError.NotCooperativeDirector => StatusCodes.Status403Forbidden,
             ProfilesError.InvalidRequestParameters => StatusCodes.Status400BadRequest,
             ProfilesError.OperationCancelled => StatusCodes.Status409Conflict,
@@ -59,7 +62,8 @@ public static class ProfilesActionResultAssembler
     {
         if (result.IsSuccess) return successAction(result.Value!);
 
-        var statusCode = ToStatusCodeFromProfilesError((ProfilesError)result.Error!);
+        if (result.Error is not ProfilesError code) return problemDetailsFactory.CreateProblemDetails(controller.HttpContext, result.DomainError);
+        var statusCode = ToStatusCodeFromProfilesError(code);
         return problemDetailsFactory.CreateProblemDetails(controller, statusCode, result.Error, result.Message);
     }
 
