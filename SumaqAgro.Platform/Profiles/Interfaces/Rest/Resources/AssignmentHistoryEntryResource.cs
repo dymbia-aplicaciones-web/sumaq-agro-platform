@@ -6,4 +6,7 @@ namespace SumaqAgro.Platform.Profiles.Interfaces.Rest.Resources;
 /// <param name="AgronomistUserId">The IAM account of the agronomist that held the assignment.</param>
 /// <param name="AssignedAt">The instant the agronomist took the plot.</param>
 /// <param name="EndedAt">The instant the agronomist was replaced.</param>
-public record AssignmentHistoryEntryResource(long AgronomistUserId, DateTime AssignedAt, DateTime EndedAt);
+public record AssignmentHistoryEntryResource(
+    long AgronomistUserId,
+    DateTime AssignedAt,
+    DateTime EndedAt);
