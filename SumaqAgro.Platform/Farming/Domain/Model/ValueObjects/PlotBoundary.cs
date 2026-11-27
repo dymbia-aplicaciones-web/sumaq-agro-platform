@@ -1,11 +1,13 @@
 namespace SumaqAgro.Platform.Farming.Domain.Model.ValueObjects;
 
-public sealed record GeoCoordinate(double Latitude, double Longitude);
-
-public sealed record PlotBoundary(GeoCoordinate[] Vertices, decimal Area)
+public sealed record PlotBoundary
 {
+    private PlotBoundary(GeoCoordinate[] vertices, decimal area) { Vertices = vertices; Area = area; }
+    public GeoCoordinate[] Vertices { get; }
+    public decimal Area { get; }
     public static PlotBoundary Create(GeoCoordinate[] ring)
     {
+        ArgumentNullException.ThrowIfNull(ring);
         if (ring.Length > 1 && ring[0] == ring[^1])
             ring = ring[..^1];
 
