@@ -5,6 +5,9 @@ namespace SumaqAgro.Platform.Subscriptions.Interfaces.Acl;
 /// </summary>
 public interface ISubscriptionsContextFacade
 {
+    Task<int?> FetchCurrentSeedPlotLimit(long userId, CancellationToken ct);
+    Task<int?> FetchCurrentCooperativePlotLimit(long userId, CancellationToken ct);
+    Task<int?> FetchCurrentMemberLimit(long userId, CancellationToken ct);
     /// <summary>
     ///     Fetches the number of plots an agronomist may supervise under their current subscription.
     /// </summary>
@@ -20,16 +23,4 @@ public interface ISubscriptionsContextFacade
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The account lock.</returns>
     Task<ISubscriptionAccountLock> LockAccount(long userId, CancellationToken cancellationToken);
-}
-
-/// <summary>
-///     Lock that serializes the subscription changes of one account.
-/// </summary>
-public interface ISubscriptionAccountLock : IAsyncDisposable
-{
-    /// <summary>
-    ///     Commits the account update.
-    /// </summary>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    Task CommitAsync(CancellationToken cancellationToken);
 }
