@@ -1,3 +1,6 @@
+using SumaqAgro.Platform.Certification.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
+using SumaqAgro.Platform.Crop.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
+using SumaqAgro.Platform.Farming.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using SumaqAgro.Platform.Iam.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using SumaqAgro.Platform.Profiles.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using SumaqAgro.Platform.Subscriptions.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
@@ -25,14 +28,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     {
         base.OnModelCreating(modelBuilder);
 
-        // Bounded contexts still carrying IEntityTypeConfiguration classes
-        // Contexts already using ModelBuilderExtensions must not also apply their legacy mappings.
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly, type =>
-            type.Namespace?.StartsWith("SumaqAgro.Platform.Farming.", StringComparison.Ordinal) == true ||
-            type.Namespace?.StartsWith("SumaqAgro.Platform.Crop.", StringComparison.Ordinal) == true ||
-            type.Namespace?.StartsWith("SumaqAgro.Platform.Certification.", StringComparison.Ordinal) == true);
-
-        // IAM Context
+// IAM Context
         modelBuilder.ApplyIamConfiguration();
 
         // Profiles Context
@@ -40,6 +36,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         // Subscriptions Context
         modelBuilder.ApplySubscriptionsConfiguration();
+
+        modelBuilder.ApplyFarmingConfiguration();
+        modelBuilder.ApplyCropConfiguration();
+        modelBuilder.ApplyCertificationConfiguration();
 
         // General Naming Convention for the database objects
         modelBuilder.UseSnakeCaseNamingConvention();

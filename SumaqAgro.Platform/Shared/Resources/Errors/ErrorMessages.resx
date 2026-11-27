@@ -156,41 +156,20 @@
     <data name="FarmingError.DatabaseError" xml:space="preserve">
         <value>Database error</value>
     </data>
-    <data name="FarmingError.InternalServerError" xml:space="preserve">
-        <value>Internal server error</value>
-    </data>
-    <data name="CropError.FieldInspectionNotFound" xml:space="preserve">
-        <value>Field inspection not found</value>
-    </data>
     <data name="CropError.FieldInspectionAlreadyCompleted" xml:space="preserve">
         <value>The field inspection is already completed</value>
-    </data>
-    <data name="CropError.PestReportNotFound" xml:space="preserve">
-        <value>Pest report not found</value>
     </data>
     <data name="CropError.InvalidPestReportStatusTransition" xml:space="preserve">
         <value>Invalid pest report status transition</value>
     </data>
-    <data name="CropError.TechnicalPrescriptionNotFound" xml:space="preserve">
-        <value>Technical prescription not found</value>
-    </data>
     <data name="CropError.TechnicalPrescriptionAlreadyApplied" xml:space="preserve">
         <value>The technical prescription is already applied</value>
-    </data>
-    <data name="CropError.ClimateForecastNotFound" xml:space="preserve">
-        <value>Climate forecast not found</value>
     </data>
     <data name="CropError.AgroclimaticAlertNotFound" xml:space="preserve">
         <value>Agroclimatic alert not found</value>
     </data>
     <data name="CropError.RegionalBulletinNotFound" xml:space="preserve">
         <value>Regional bulletin not found</value>
-    </data>
-    <data name="CropError.SatelliteObservationNotFound" xml:space="preserve">
-        <value>Satellite observation not found</value>
-    </data>
-    <data name="CropError.FieldPlotNotFound" xml:space="preserve">
-        <value>Field plot not found</value>
     </data>
     <data name="CropError.OperationCancelled" xml:space="preserve">
         <value>Operation cancelled</value>
@@ -200,12 +179,6 @@
     </data>
     <data name="CropError.InternalServerError" xml:space="preserve">
         <value>Internal server error</value>
-    </data>
-    <data name="CertificationError.HarvestBatchNotFound" xml:space="preserve">
-        <value>Harvest batch not found</value>
-    </data>
-    <data name="CertificationError.QualityCertificateNotFound" xml:space="preserve">
-        <value>Quality certificate not found</value>
     </data>
     <data name="CertificationError.BatchNotWeighed" xml:space="preserve">
         <value>The batch has not been weighed</value>
@@ -252,4 +225,142 @@
   <data name="IamError.RoleNotFound.Detail" xml:space="preserve"><value>The specified role was not found.</value></data>
   <data name="IamError.UserNotFound.Detail" xml:space="preserve"><value>The specified user was not found.</value></data>
   <data name="IamError.InvalidPasswordResetToken.Detail" xml:space="preserve"><value>The password reset link is invalid or has expired.</value></data>
+    <data name="ProfilesError.DuplicateProfile" xml:space="preserve"><value>Profile already exists</value></data>
+    <data name="ProfilesError.DuplicateProfile.Detail" xml:space="preserve"><value>Profile already exists</value></data>
+    <data name="ProfilesError.InvalidData" xml:space="preserve"><value>Invalid profile or cooperative data</value></data>
+    <data name="ProfilesError.InvalidData.Detail" xml:space="preserve"><value>Invalid profile or cooperative data</value></data>
+    <data name="ProfilesError.CooperativeProRequired" xml:space="preserve"><value>An active Cooperative Pro subscription is required</value></data>
+    <data name="ProfilesError.CooperativeProRequired.Detail" xml:space="preserve"><value>An active Cooperative Pro subscription is required</value></data>
+    <data name="ProfilesError.MemberQuotaExceeded" xml:space="preserve"><value>The cooperative member limit has been reached</value></data>
+    <data name="ProfilesError.MemberQuotaExceeded.Detail" xml:space="preserve"><value>The cooperative member limit has been reached</value></data>
+    <data name="ProfilesError.MemberAccountNotFound" xml:space="preserve"><value>A farmer account with this email or identifier was not found</value></data>
+    <data name="ProfilesError.MemberAccountNotFound.Detail" xml:space="preserve"><value>A farmer account with this email or identifier was not found</value></data>
+    <data name="ProfilesError.MemberAlreadyLinked" xml:space="preserve"><value>This member is inactive or already has an account</value></data>
+    <data name="ProfilesError.MemberAlreadyLinked.Detail" xml:space="preserve"><value>This member is inactive or already has an account</value></data>
+    <data name="ProfilesError.InvalidAgronomist" xml:space="preserve"><value>The account must have the agronomist role</value></data>
+    <data name="ProfilesError.InvalidAgronomist.Detail" xml:space="preserve"><value>The account must have the agronomist role</value></data>
+    <data name="ProfilesError.AgronomistNotInTeam" xml:space="preserve"><value>The agronomist must belong to the cooperative team</value></data>
+    <data name="ProfilesError.AgronomistNotInTeam.Detail" xml:space="preserve"><value>The agronomist must belong to the cooperative team</value></data>
+    <data name="ProfilesError.PlotOwnerNotMember" xml:space="preserve"><value>The plot owner must be an active cooperative member</value></data>
+    <data name="ProfilesError.PlotOwnerNotMember.Detail" xml:space="preserve"><value>The plot owner must be an active cooperative member</value></data>
+    <data name="ProfilesError.FieldPlotNotFound" xml:space="preserve"><value>Field plot not found</value></data>
+    <data name="ProfilesError.FieldPlotNotFound.Detail" xml:space="preserve"><value>Field plot not found</value></data>
+    <data name="ProfilesError.AdvisorPlanRequired" xml:space="preserve"><value>An active advisor subscription is required</value></data>
+    <data name="ProfilesError.AdvisorPlanRequired.Detail" xml:space="preserve"><value>An active advisor subscription is required</value></data>
+    <data name="ProfilesError.ProfileNotFound.Detail" xml:space="preserve"><value>Profile not found</value></data>
+    <data name="ProfilesError.CooperativeNotFound.Detail" xml:space="preserve"><value>Cooperative not found</value></data>
+    <data name="ProfilesError.AgronomistAssignmentNotFound.Detail" xml:space="preserve"><value>Agronomist assignment not found</value></data>
+    <data name="ProfilesError.CooperativeMemberNotFound.Detail" xml:space="preserve"><value>Cooperative member not found</value></data>
+    <data name="ProfilesError.AgronomistInvitationNotFound.Detail" xml:space="preserve"><value>Agronomist invitation not found</value></data>
+    <data name="ProfilesError.DuplicateDni.Detail" xml:space="preserve"><value>DNI already registered</value></data>
+    <data name="ProfilesError.DuplicateRuc.Detail" xml:space="preserve"><value>RUC already registered</value></data>
+    <data name="ProfilesError.MemberAlreadyInCooperative.Detail" xml:space="preserve"><value>The member already belongs to the cooperative</value></data>
+    <data name="ProfilesError.PlotAlreadyAssigned.Detail" xml:space="preserve"><value>The plot already has an active assignment</value></data>
+    <data name="ProfilesError.AdvisorPlotQuotaExceeded.Detail" xml:space="preserve"><value>Advisor plot quota exceeded</value></data>
+    <data name="ProfilesError.NotCooperativeDirector.Detail" xml:space="preserve"><value>Only a cooperative director can perform this operation</value></data>
+    <data name="ProfilesError.InvalidRequestParameters.Detail" xml:space="preserve"><value>Invalid request parameters</value></data>
+    <data name="ProfilesError.OperationCancelled.Detail" xml:space="preserve"><value>Operation cancelled</value></data>
+    <data name="ProfilesError.DatabaseError.Detail" xml:space="preserve"><value>Database error</value></data>
+    <data name="ProfilesError.InternalServerError.Detail" xml:space="preserve"><value>Internal server error</value></data>
+    <data name="SubscriptionsError.PlanMismatch" xml:space="preserve"><value>The selected plan must match the existing subscription.</value></data>
+    <data name="SubscriptionsError.PlanMismatch.Detail" xml:space="preserve"><value>The selected plan must match the existing subscription.</value></data>
+    <data name="SubscriptionsError.ChargedAmountMismatch" xml:space="preserve"><value>The charged amount or currency does not match the payment.</value></data>
+    <data name="SubscriptionsError.ChargedAmountMismatch.Detail" xml:space="preserve"><value>The charged amount or currency does not match the payment.</value></data>
+    <data name="SubscriptionsError.InvalidPayment" xml:space="preserve"><value>The payment data is invalid.</value></data>
+    <data name="SubscriptionsError.InvalidPayment.Detail" xml:space="preserve"><value>The payment data is invalid.</value></data>
+    <data name="SubscriptionsError.SubscriptionNotFound.Detail" xml:space="preserve"><value>Subscription not found</value></data>
+    <data name="SubscriptionsError.PlanNotFound.Detail" xml:space="preserve"><value>Plan not found</value></data>
+    <data name="SubscriptionsError.PaymentNotFound.Detail" xml:space="preserve"><value>Payment not found</value></data>
+    <data name="SubscriptionsError.SubscriptionAlreadyCancelled.Detail" xml:space="preserve"><value>The subscription is already cancelled</value></data>
+    <data name="SubscriptionsError.PlanNotAvailable.Detail" xml:space="preserve"><value>The plan is not available</value></data>
+    <data name="SubscriptionsError.PaymentGatewayError.Detail" xml:space="preserve"><value>Payment gateway error</value></data>
+    <data name="SubscriptionsError.CheckoutFailed.Detail" xml:space="preserve"><value>Checkout could not be completed</value></data>
+    <data name="SubscriptionsError.OperationCancelled.Detail" xml:space="preserve"><value>Operation cancelled</value></data>
+    <data name="SubscriptionsError.DatabaseError.Detail" xml:space="preserve"><value>Database error</value></data>
+    <data name="SubscriptionsError.InternalServerError.Detail" xml:space="preserve"><value>Internal server error</value></data>
+<data name="FarmingError.PlotNotFound" xml:space="preserve"><value>Field plot not found.</value></data>
+<data name="FarmingError.PlotNotFound.Detail" xml:space="preserve"><value>Field plot not found.</value></data>
+<data name="FarmingError.CampaignNotFound" xml:space="preserve"><value>Crop campaign not found.</value></data>
+<data name="FarmingError.CampaignNotFound.Detail" xml:space="preserve"><value>Crop campaign not found.</value></data>
+<data name="FarmingError.LedgerNotFound" xml:space="preserve"><value>Campaign ledger not found.</value></data>
+<data name="FarmingError.LedgerNotFound.Detail" xml:space="preserve"><value>Campaign ledger not found.</value></data>
+<data name="FarmingError.MemberNotFound" xml:space="preserve"><value>Cooperative member not found.</value></data>
+<data name="FarmingError.MemberNotFound.Detail" xml:space="preserve"><value>Cooperative member not found.</value></data>
+<data name="FarmingError.DuplicatePlot" xml:space="preserve"><value>A plot with this name already exists for the owner.</value></data>
+<data name="FarmingError.DuplicatePlot.Detail" xml:space="preserve"><value>A plot with this name already exists for the owner.</value></data>
+<data name="FarmingError.PlotPlanRequired" xml:space="preserve"><value>A current subscription for this type of plot is required.</value></data>
+<data name="FarmingError.PlotPlanRequired.Detail" xml:space="preserve"><value>A current subscription for this type of plot is required.</value></data>
+<data name="FarmingError.PlotQuotaExceeded" xml:space="preserve"><value>The subscription plot quota has been reached.</value></data>
+<data name="FarmingError.PlotQuotaExceeded.Detail" xml:space="preserve"><value>The subscription plot quota has been reached.</value></data>
+<data name="FarmingError.ActiveCampaign" xml:space="preserve"><value>The plot already has a campaign in progress.</value></data>
+<data name="FarmingError.ActiveCampaign.Detail" xml:space="preserve"><value>The plot already has a campaign in progress.</value></data>
+<data name="FarmingError.CampaignFinished" xml:space="preserve"><value>The crop campaign is already finished.</value></data>
+<data name="FarmingError.CampaignFinished.Detail" xml:space="preserve"><value>The crop campaign is already finished.</value></data>
+<data name="FarmingError.LedgerFrozen" xml:space="preserve"><value>The campaign ledger is frozen and accepts no more changes.</value></data>
+<data name="FarmingError.LedgerFrozen.Detail" xml:space="preserve"><value>The campaign ledger is frozen and accepts no more changes.</value></data>
+<data name="FarmingError.LedgerAlreadyOpened" xml:space="preserve"><value>The campaign ledger is already open.</value></data>
+<data name="FarmingError.LedgerAlreadyOpened.Detail" xml:space="preserve"><value>The campaign ledger is already open.</value></data>
+<data name="FarmingError.ConcurrentChange" xml:space="preserve"><value>The resource changed while this request was being processed.</value></data>
+<data name="FarmingError.ConcurrentChange.Detail" xml:space="preserve"><value>The resource changed while this request was being processed.</value></data>
+<data name="FarmingError.InvalidData" xml:space="preserve"><value>The farming data is invalid.</value></data>
+<data name="FarmingError.InvalidData.Detail" xml:space="preserve"><value>The farming data is invalid.</value></data>
+<data name="FarmingError.InternalServerError" xml:space="preserve"><value>The farming operation could not be completed.</value></data>
+<data name="FarmingError.InternalServerError.Detail" xml:space="preserve"><value>The farming operation could not be completed.</value></data>
+<data name="CropError.PestReportNotFound" xml:space="preserve"><value>Pest report not found.</value></data>
+<data name="CropError.PestReportNotFound.Detail" xml:space="preserve"><value>Pest report not found.</value></data>
+<data name="CropError.FieldInspectionNotFound" xml:space="preserve"><value>Field inspection not found.</value></data>
+<data name="CropError.FieldInspectionNotFound.Detail" xml:space="preserve"><value>Field inspection not found.</value></data>
+<data name="CropError.TechnicalPrescriptionNotFound" xml:space="preserve"><value>Technical prescription not found.</value></data>
+<data name="CropError.TechnicalPrescriptionNotFound.Detail" xml:space="preserve"><value>Technical prescription not found.</value></data>
+<data name="CropError.FieldPlotNotFound" xml:space="preserve"><value>Field plot not found.</value></data>
+<data name="CropError.FieldPlotNotFound.Detail" xml:space="preserve"><value>Field plot not found.</value></data>
+<data name="CropError.SatelliteObservationNotFound" xml:space="preserve"><value>No usable satellite observation was found.</value></data>
+<data name="CropError.SatelliteObservationNotFound.Detail" xml:space="preserve"><value>No usable satellite observation was found.</value></data>
+<data name="CropError.ClimateForecastNotFound" xml:space="preserve"><value>No weather forecast was found.</value></data>
+<data name="CropError.ClimateForecastNotFound.Detail" xml:space="preserve"><value>No weather forecast was found.</value></data>
+<data name="CropError.ReportMustBePending" xml:space="preserve"><value>Only pending reports can be inspected.</value></data>
+<data name="CropError.ReportMustBePending.Detail" xml:space="preserve"><value>Only pending reports can be inspected.</value></data>
+<data name="CropError.ReportMustBeInspected" xml:space="preserve"><value>Only inspected reports can receive this change.</value></data>
+<data name="CropError.ReportMustBeInspected.Detail" xml:space="preserve"><value>Only inspected reports can receive this change.</value></data>
+<data name="CropError.DuplicateInspection" xml:space="preserve"><value>The report already has an inspection.</value></data>
+<data name="CropError.DuplicateInspection.Detail" xml:space="preserve"><value>The report already has an inspection.</value></data>
+<data name="CropError.DuplicatePrescription" xml:space="preserve"><value>The report already has a prescription.</value></data>
+<data name="CropError.DuplicatePrescription.Detail" xml:space="preserve"><value>The report already has a prescription.</value></data>
+<data name="CropError.InspectionCannotComplete" xml:space="preserve"><value>The inspection is completed or its scheduled time has not arrived.</value></data>
+<data name="CropError.InspectionCannotComplete.Detail" xml:space="preserve"><value>The inspection is completed or its scheduled time has not arrived.</value></data>
+<data name="CropError.PrescriptionAlreadyApplied" xml:space="preserve"><value>The prescription has already been applied.</value></data>
+<data name="CropError.PrescriptionAlreadyApplied.Detail" xml:space="preserve"><value>The prescription has already been applied.</value></data>
+<data name="CropError.InvalidData" xml:space="preserve"><value>The crop data is invalid.</value></data>
+<data name="CropError.InvalidData.Detail" xml:space="preserve"><value>The crop data is invalid.</value></data>
+<data name="CropError.MonitoringPolygonRequired" xml:space="preserve"><value>A linked monitoring polygon and region are required.</value></data>
+<data name="CropError.MonitoringPolygonRequired.Detail" xml:space="preserve"><value>A linked monitoring polygon and region are required.</value></data>
+<data name="CropError.MonitoringPolygonChanged" xml:space="preserve"><value>The monitoring polygon changed during import.</value></data>
+<data name="CropError.MonitoringPolygonChanged.Detail" xml:space="preserve"><value>The monitoring polygon changed during import.</value></data>
+<data name="CropError.ProviderUnavailable" xml:space="preserve"><value>The monitoring provider did not return usable data.</value></data>
+<data name="CropError.ProviderUnavailable.Detail" xml:space="preserve"><value>The monitoring provider did not return usable data.</value></data>
+<data name="CropError.ConcurrentChange" xml:space="preserve"><value>The resource changed while processing the request.</value></data>
+<data name="CropError.ConcurrentChange.Detail" xml:space="preserve"><value>The resource changed while processing the request.</value></data>
+<data name="CropError.InternalServerError.Detail" xml:space="preserve"><value>The crop operation could not be completed.</value></data>
+    <data name="CertificationError.HarvestBatchNotFound" xml:space="preserve"><value>Harvest batch not found</value></data>
+    <data name="CertificationError.HarvestBatchNotFound.Detail" xml:space="preserve"><value>Harvest batch not found</value></data>
+    <data name="CertificationError.QualityCertificateNotFound" xml:space="preserve"><value>Quality certificate not found</value></data>
+    <data name="CertificationError.QualityCertificateNotFound.Detail" xml:space="preserve"><value>Quality certificate not found</value></data>
+    <data name="CertificationError.InvalidData" xml:space="preserve"><value>Invalid certification data</value></data>
+    <data name="CertificationError.InvalidData.Detail" xml:space="preserve"><value>Invalid certification data</value></data>
+    <data name="CertificationError.MemberNotInCooperative" xml:space="preserve"><value>The member must be active in this cooperative</value></data>
+    <data name="CertificationError.MemberNotInCooperative.Detail" xml:space="preserve"><value>The member must be active in this cooperative</value></data>
+    <data name="CertificationError.PlotNotOwnedByMember" xml:space="preserve"><value>The plot must belong to an active member of this cooperative</value></data>
+    <data name="CertificationError.PlotNotOwnedByMember.Detail" xml:space="preserve"><value>The plot must belong to an active member of this cooperative</value></data>
+    <data name="CertificationError.BatchRuleViolation" xml:space="preserve"><value>The batch state does not permit this operation</value></data>
+    <data name="CertificationError.BatchRuleViolation.Detail" xml:space="preserve"><value>The batch state does not permit this operation</value></data>
+    <data name="CertificationError.CertificateRuleViolation" xml:space="preserve"><value>The certificate state does not permit this operation</value></data>
+    <data name="CertificationError.CertificateRuleViolation.Detail" xml:space="preserve"><value>The certificate state does not permit this operation</value></data>
+    <data name="CertificationError.DuplicateBatch" xml:space="preserve"><value>A batch with this code already exists</value></data>
+    <data name="CertificationError.DuplicateBatch.Detail" xml:space="preserve"><value>A batch with this code already exists</value></data>
+    <data name="CertificationError.DuplicateCertificate" xml:space="preserve"><value>A certificate with this number or batch already exists</value></data>
+    <data name="CertificationError.DuplicateCertificate.Detail" xml:space="preserve"><value>A certificate with this number or batch already exists</value></data>
+    <data name="CertificationError.ConcurrentChange" xml:space="preserve"><value>The resource changed concurrently</value></data>
+    <data name="CertificationError.ConcurrentChange.Detail" xml:space="preserve"><value>The resource changed concurrently</value></data>
+    <data name="CertificationError.CertificateRevoked" xml:space="preserve"><value>A revoked certificate cannot be downloaded</value></data>
+    <data name="CertificationError.CertificateRevoked.Detail" xml:space="preserve"><value>A revoked certificate cannot be downloaded</value></data>
 </root>
