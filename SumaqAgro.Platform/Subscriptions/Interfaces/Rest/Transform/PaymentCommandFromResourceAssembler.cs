@@ -19,7 +19,7 @@ public static class PaymentCommandFromResourceAssembler
     /// <returns>A new <see cref="PaymentCommand" /> instance.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the resource is null.</exception>
     /// <exception cref="ArgumentException">Thrown when the plan or the billing cycle is not supported.</exception>
-    public static PaymentCommand ToCommandFromResource(long userId, string roleName, CheckoutResource resource)
+    public static PaymentCommand ToCommandFromResource(long userId, CheckoutResource resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
 
@@ -32,6 +32,6 @@ public static class PaymentCommandFromResourceAssembler
             ? EPaymentStatus.Completed
             : Enum.Parse<EPaymentStatus>(resource.SimulatedOutcome, true);
 
-        return new PaymentCommand(userId, roleName, planCode, billingCycle, outcome);
+        return new PaymentCommand(userId, planCode, billingCycle, outcome);
     }
 }

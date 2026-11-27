@@ -22,7 +22,6 @@ namespace SumaqAgro.Platform.Subscriptions.Interfaces.Rest;
 public class SubscriptionsController(
     ISubscriptionCommandService subscriptionCommandService,
     ISubscriptionQueryService subscriptionQueryService,
-    IPaymentQueryService paymentQueryService,
     IStringLocalizer<ErrorMessages> errorLocalizer,
     ProblemDetailsFactory problemDetailsFactory)
     : ControllerBase
@@ -50,25 +49,6 @@ public class SubscriptionsController(
         return subscription is null
             ? NoContent()
             : Ok(SubscriptionResourceFromEntityAssembler.ToResourceFromEntity(subscription));
-    }
-
-    /// <summary>
-    ///     Gets the payment attempts of the caller.
-    /// </summary>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The payment attempts of the caller.</returns>
-    [HttpGet("me/payments")]
-    [EndpointSummary("Get my payments")]
-    [EndpointDescription("Lists the payment attempts of the authenticated account")]
-    [ProducesResponseType(typeof(IEnumerable<PaymentResource>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetMyPayments(CancellationToken cancellationToken)
-    {
-        if (HttpContext.GetAuthenticatedUser() is not { } account) return Unauthorized();
-
-        var payments = await paymentQueryService.Handle(new GetPaymentsByUserIdQuery(account.Id.Value),
-            cancellationToken);
-
-        return Ok(payments.Select(PaymentResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
     /// <summary>

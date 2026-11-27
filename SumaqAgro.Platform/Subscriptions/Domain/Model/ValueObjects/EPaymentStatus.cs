@@ -7,5 +7,5 @@ public enum EPaymentStatus
 {
     Pending,
     Completed,
-    Failed
+    Rejected
 }

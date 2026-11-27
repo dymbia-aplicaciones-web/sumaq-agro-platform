@@ -1,14 +1,14 @@
 namespace SumaqAgro.Platform.Subscriptions.Domain.Model.Commands;
-
-/// <summary>
-///     Command to apply the outcome of a provider payment.
-/// </summary>
-/// <remarks>
-///     It only carries the provider payment id: the outcome is always read from the provider,
-///     never trusted from the browser or the notification.
-/// </remarks>
-/// <param name="ProviderPaymentId">The payment id given by the provider, digits only.</param>
-/// <param name="RequestedByUserId">
-///     The account that confirms from the browser, or <c>null</c> for a provider notification.
-/// </param>
-public record ConfirmPaymentCommand(string ProviderPaymentId, long? RequestedByUserId);
+public record ConfirmPaymentCommand
+{
+    public ConfirmPaymentCommand(string providerPaymentId, long? requestedByUserId)
+    {
+        var id = providerPaymentId?.Trim();
+        if (id is null || id.Length is < 1 or > 30 || !id.All(char.IsAsciiDigit))
+            throw new ArgumentException("Provider payment ID must contain 1 to 30 digits.");
+        ProviderPaymentId = id;
+        RequestedByUserId = requestedByUserId;
+    }
+    public string ProviderPaymentId { get; }
+    public long? RequestedByUserId { get; }
+}

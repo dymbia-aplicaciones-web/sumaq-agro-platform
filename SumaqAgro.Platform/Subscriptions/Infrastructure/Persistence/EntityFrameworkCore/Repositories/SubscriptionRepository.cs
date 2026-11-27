@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using SumaqAgro.Platform.Shared.Application.Internal.OutboundServices;
 using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using SumaqAgro.Platform.Subscriptions.Domain.Model.Aggregates;
@@ -11,7 +12,7 @@ namespace SumaqAgro.Platform.Subscriptions.Infrastructure.Persistence.EntityFram
 ///     Represents the subscription repository in the SumaqAgro platform.
 /// </summary>
 /// <param name="context">The <see cref="AppDbContext" /> to use.</param>
-public class SubscriptionRepository(AppDbContext context)
+public class SubscriptionRepository(AppDbContext context, IAfterCommitActions actions)
     : BaseRepository<Subscription>(context), ISubscriptionRepository
 {
     /// <inheritdoc />
@@ -37,7 +38,7 @@ public class SubscriptionRepository(AppDbContext context)
                 .SqlQuery<long>($"SELECT id FROM users WHERE id = {userId} FOR UPDATE")
                 .ToListAsync(cancellationToken);
 
-            return new SubscriptionTransaction(transaction);
+            return new SubscriptionTransaction(transaction, actions);
         }
         catch
         {
@@ -46,11 +47,21 @@ public class SubscriptionRepository(AppDbContext context)
         }
     }
 
-    private sealed class SubscriptionTransaction(IDbContextTransaction transaction) : ISubscriptionTransaction
+    private sealed class SubscriptionTransaction(IDbContextTransaction transaction, IAfterCommitActions actions) : ISubscriptionTransaction
     {
-        public Task CommitAsync(CancellationToken cancellationToken) =>
-            transaction.CommitAsync(cancellationToken);
-
-        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+        private bool _committed;
+        public async Task CommitAsync(CancellationToken cancellationToken)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            _committed = true;
+            await actions.ExecuteAsync(CancellationToken.None);
+        }
+        public async ValueTask DisposeAsync()
+        {
+            if (_committed) return;
+            actions.Discard();
+            await transaction.DisposeAsync();
+        }
     }
 }

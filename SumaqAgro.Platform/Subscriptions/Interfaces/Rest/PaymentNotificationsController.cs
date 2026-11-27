@@ -1,4 +1,6 @@
 using System.Net.Mime;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc;
 using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 using SumaqAgro.Platform.Subscriptions.Application.CommandServices;
@@ -39,21 +41,33 @@ public class PaymentNotificationsController(
         [FromQuery] string? topic,
         [FromQuery] string? id,
         [FromQuery(Name = "data.id")] string? dataId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonElement? body,
         CancellationToken cancellationToken)
     {
         var notificationType = type ?? topic;
-        var providerPaymentId = dataId ?? id;
+        if (notificationType is null && body is { ValueKind: JsonValueKind.Object } document &&
+            document.TryGetProperty("type", out var bodyType) && bodyType.ValueKind == JsonValueKind.String)
+            notificationType = bodyType.GetString();
+        string? bodyId = null;
+        if (body is { ValueKind: JsonValueKind.Object } payload &&
+            payload.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object &&
+            data.TryGetProperty("id", out var nestedId) && nestedId.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+            bodyId = nestedId.ToString();
+        var providerPaymentId = dataId ?? bodyId ?? id;
 
-        if (!string.Equals(notificationType, "payment", StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(providerPaymentId) ||
-            !providerPaymentId.All(char.IsAsciiDigit))
+        if (notificationType != "payment")
             return Ok();
 
-        var result = await subscriptionCommandService.Handle(
-            new ConfirmPaymentCommand(providerPaymentId, null), cancellationToken);
-
-        if (result.IsFailure)
-            logger.LogWarning("A payment notification could not be applied: {Message}", result.Message);
+        try
+        {
+            var result = await subscriptionCommandService.Handle(
+                new ConfirmPaymentCommand(providerPaymentId!, null), cancellationToken);
+            if (result.IsFailure) logger.LogWarning("A payment notification could not be applied: {Code}", result.Error);
+        }
+        catch (ArgumentException)
+        {
+            logger.LogWarning("A payment notification contained an invalid identifier.");
+        }
 
         return Ok();
     }

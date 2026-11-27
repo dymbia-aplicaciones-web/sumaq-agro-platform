@@ -11,14 +11,28 @@ namespace SumaqAgro.Platform.Subscriptions.Domain.Model.Entities;
 /// <param name="RegisteredPlotLimit">The plots a producer may register.</param>
 /// <param name="ProducerLimit">The producers a cooperative may manage.</param>
 /// <param name="SupervisedPlotLimit">The plots an agronomist may supervise.</param>
-public record Plan(
-    EPlanCode Code,
-    decimal MonthlyPrice,
-    decimal AnnualPrice,
-    int RegisteredPlotLimit,
-    int ProducerLimit,
-    int SupervisedPlotLimit)
+public record Plan
 {
+    public Plan(EPlanCode code, decimal monthlyPrice, decimal annualPrice, int registeredPlotLimit,
+        int producerLimit, int supervisedPlotLimit)
+    {
+        if (monthlyPrice <= 0 || annualPrice <= 0) throw new ArgumentException("Plan prices must be positive.");
+        if (registeredPlotLimit < 0 || producerLimit < 0 || supervisedPlotLimit < 0)
+            throw new ArgumentException("Plan limits cannot be negative.");
+        Code = code;
+        MonthlyPrice = monthlyPrice;
+        AnnualPrice = annualPrice;
+        RegisteredPlotLimit = registeredPlotLimit;
+        ProducerLimit = producerLimit;
+        SupervisedPlotLimit = supervisedPlotLimit;
+    }
+
+    public EPlanCode Code { get; private init; }
+    public decimal MonthlyPrice { get; private init; }
+    public decimal AnnualPrice { get; private init; }
+    public int RegisteredPlotLimit { get; private init; }
+    public int ProducerLimit { get; private init; }
+    public int SupervisedPlotLimit { get; private init; }
     /// <summary>
     ///     Returns the price of a billing cycle.
     /// </summary>

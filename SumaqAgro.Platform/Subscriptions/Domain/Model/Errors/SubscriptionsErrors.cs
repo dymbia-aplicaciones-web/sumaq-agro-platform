@@ -23,15 +23,18 @@ public static class SubscriptionsErrors
         Error.Forbidden("Subscriptions.PlanNotAvailable", "The role cannot select this plan.");
 
     public static readonly Error PlanMismatch =
-        Error.Conflict("Subscriptions.PlanNotAvailable",
+        Error.Conflict("Subscriptions.PlanMismatch",
             "The selected plan must match the existing subscription.");
 
     public static readonly Error PaymentGatewayError =
         Error.Failure("Subscriptions.PaymentGatewayError", "The payment provider could not be reached.");
 
+    public static readonly Error InvalidPayment =
+        Error.Validation("Subscriptions.InvalidPayment", "The payment data is invalid.");
+
     public static readonly Error CheckoutFailed =
         Error.Failure("Subscriptions.CheckoutFailed", "The checkout could not be completed.");
 
     public static readonly Error ChargedAmountMismatch =
-        Error.Conflict("Subscriptions.CheckoutFailed", "The charged amount does not match the plan.");
+        Error.Conflict("Subscriptions.ChargedAmountMismatch", "The charged amount does not match the plan.");
 }

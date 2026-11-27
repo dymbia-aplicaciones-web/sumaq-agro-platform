@@ -8,7 +8,7 @@ namespace SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Resources;
 /// <param name="PlanCode">The plan to pay.</param>
 /// <param name="BillingCycle">The billing cycle to pay.</param>
 public record StartPaymentCheckoutResource(
-    [property: Required, RegularExpression("^(SEED|COOPERATIVE_PRO|TECHNICAL_ADVISOR)$")]
+    [param: Required(ErrorMessage = "Required"), RegularExpression("^(SEED|COOPERATIVE_PRO|TECHNICAL_ADVISOR)$", ErrorMessage = "RegularExpression")]
     string PlanCode,
-    [property: Required, RegularExpression("^(MONTHLY|ANNUAL)$")]
+    [param: Required(ErrorMessage = "Required"), RegularExpression("^(MONTHLY|ANNUAL)$", ErrorMessage = "RegularExpression")]
     string BillingCycle);
