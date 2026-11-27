@@ -8,6 +8,7 @@ namespace SumaqAgro.Platform.Profiles.Domain.Repositories;
 /// </summary>
 public interface IAgronomistAssignmentRepository : IBaseRepository<AgronomistAssignment>
 {
+    Task<IEnumerable<AgronomistAssignment>> FindByProducerUserIdAsync(long id, CancellationToken ct);
     /// <summary>
     ///     Lists the assignments of a cooperative.
     /// </summary>

@@ -9,6 +9,7 @@ namespace SumaqAgro.Platform.Profiles.Domain.Repositories;
 /// </summary>
 public interface ICooperativeRepository : IBaseRepository<Cooperative>
 {
+    Task<bool> ExistsByRucAsync(string ruc, long? exceptId, CancellationToken ct);
     /// <summary>
     ///     Tells whether a cooperative exists.
     /// </summary>
