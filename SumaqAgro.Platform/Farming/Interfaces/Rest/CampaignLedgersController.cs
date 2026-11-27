@@ -1,18 +1,18 @@
 using System.ComponentModel.DataAnnotations;
-using System.IdentityModel.Tokens.Jwt;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
 using SumaqAgro.Platform.Farming.Domain.Model.Aggregates;
-using SumaqAgro.Platform.Iam.Interfaces.Acl;
+using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 
 namespace SumaqAgro.Platform.Farming.Interfaces.Rest;
 
 [ApiController]
 [Route("api/v1/campaign-ledgers")]
-public sealed class CampaignLedgersController(AppDbContext db, IIamAccounts accounts) : ControllerBase
+public sealed class CampaignLedgersController(AppDbContext db) : ControllerBase
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -68,13 +68,13 @@ public sealed class CampaignLedgersController(AppDbContext db, IIamAccounts acco
 
     private async Task<bool> OwnsCampaignAsync(long id, CancellationToken ct)
     {
-        var email = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-        if (string.IsNullOrWhiteSpace(email) || await accounts.FindAsync(email, ct) is not { Role: "ROLE_FARMER" } account)
+        if (HttpContext.GetAuthenticatedUser() is not { } account || !account.HasRole(ERoles.Farmer))
             return false;
 
+        var accountId = account.Id.Value;
         return await (from campaign in db.Set<CropCampaign>()
                       join plot in db.Set<FieldPlot>() on campaign.FieldPlotId equals plot.Id
-                      where campaign.Id == id && plot.OwnerUserId == account.Id
+                      where campaign.Id == id && plot.OwnerUserId == accountId
                       select campaign.Id).AnyAsync(ct);
     }
 
