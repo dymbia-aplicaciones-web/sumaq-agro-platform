@@ -24,4 +24,9 @@
     <data name="AgronomistInvitedSuccessfully" xml:space="preserve">
         <value>Agronomist invited successfully.</value>
     </data>
+    <data name="Required" xml:space="preserve"><value>The {0} field is required.</value></data>
+    <data name="StringLength" xml:space="preserve"><value>The {0} field allows up to {1} characters.</value></data>
+    <data name="Range" xml:space="preserve"><value>The {0} field must be between {1} and {2}.</value></data>
+    <data name="RegularExpression" xml:space="preserve"><value>The {0} field has an invalid format.</value></data>
+    <data name="EmailAddress" xml:space="preserve"><value>The {0} field must be a valid email.</value></data>
 </root>
