@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using MySql.Data.MySqlClient;
 using SumaqAgro.Platform.Profiles.Application.CommandServices;
 using SumaqAgro.Platform.Profiles.Application.Internal.OutboundServices;
 using SumaqAgro.Platform.Profiles.Domain.Model;
@@ -8,108 +7,50 @@ using SumaqAgro.Platform.Profiles.Domain.Model.Commands;
 using SumaqAgro.Platform.Profiles.Domain.Model.Errors;
 using SumaqAgro.Platform.Profiles.Domain.Repositories;
 using SumaqAgro.Platform.Shared.Application.Model;
-using SumaqAgro.Platform.Shared.Domain.Model.Errors;
 using SumaqAgro.Platform.Shared.Domain.Repositories;
-
 namespace SumaqAgro.Platform.Profiles.Application.Internal.CommandServices;
-
-/// <summary>
-///     Agronomist assignment command service.
-/// </summary>
-/// <param name="agronomistAssignmentRepository">The agronomist assignment repository.</param>
-/// <param name="unitOfWork">The unit of work.</param>
-/// <param name="advisorPlotQuota">The advisor plot quota outbound service.</param>
-/// <param name="timeProvider">The time provider.</param>
-public class AgronomistAssignmentCommandService(
-    IAgronomistAssignmentRepository agronomistAssignmentRepository,
-    IUnitOfWork unitOfWork,
-    IAdvisorPlotQuota advisorPlotQuota,
-    TimeProvider timeProvider)
+public class AgronomistAssignmentCommandService(IAgronomistAssignmentRepository assignments, ICooperativeRepository cooperatives,
+    IExternalFarmingService farming, IExternalIamService iam, IAdvisorPlotQuota quota, IUnitOfWork unitOfWork, TimeProvider clock)
     : IAgronomistAssignmentCommandService
 {
-    private const int DuplicateKeyErrorNumber = 1062;
-
-    /// <inheritdoc />
-    public async Task<Result<AgronomistAssignment>> Handle(AssignAgronomistToPlotCommand command,
-        CancellationToken cancellationToken)
+    private static Result<AgronomistAssignment> Fail(ProfilesError e) => Result<AgronomistAssignment>.Failure(e, e.ToString());
+    public async Task<Result<AgronomistAssignment>> Handle(AssignAgronomistToPlotCommand command, CancellationToken ct)
     {
-        await using var quotaLock = await advisorPlotQuota.LockAccountAsync(command.AgronomistUserId,
-            cancellationToken);
-
-        if (await CheckQuotaAsync(command.AgronomistUserId, cancellationToken) is { } quotaError)
-            return Result<AgronomistAssignment>.Failure(quotaError.Error, quotaError.Code);
-
-        var assignment = new AgronomistAssignment(command);
-        await agronomistAssignmentRepository.AddAsync(assignment, cancellationToken);
-
-        try
-        {
-            await unitOfWork.CompleteAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (IsDuplicateKey(exception))
-        {
-            return Result<AgronomistAssignment>.Failure(ProfilesErrors.PlotAlreadyAssigned,
-                ProfilesError.PlotAlreadyAssigned);
-        }
-
-        await quotaLock.CommitAsync(cancellationToken);
+        var c = await cooperatives.FindByIdAsync(command.CooperativeId, ct);
+        if (c is null) return Fail(ProfilesError.CooperativeNotFound);
+        var owner = await farming.FetchProducerUserIdByPlotId(command.PlotId, ct);
+        if (owner is null) return Fail(ProfilesError.FieldPlotNotFound);
+        if (!c.HasActiveMember(owner.Value)) return Fail(ProfilesError.PlotOwnerNotMember);
+        if (!await iam.IsAgronomist(command.AgronomistUserId, ct)) return Fail(ProfilesError.InvalidAgronomist);
+        if (!c.HasAgronomistInTeam(command.AgronomistUserId)) return Fail(ProfilesError.AgronomistNotInTeam);
+        if (await assignments.FindActiveByPlotIdAsync(command.PlotId, ct) is not null) return Fail(ProfilesError.PlotAlreadyAssigned);
+        await using var accountLock = await quota.LockAccountAsync(command.AgronomistUserId, ct);
+        if (await CheckQuota(command.AgronomistUserId, ct) is { } error) return Fail(error);
+        var assignment = new AgronomistAssignment(command, owner.Value);
+        await assignments.AddAsync(assignment, ct);
+        try { await unitOfWork.CompleteAsync(ct); }
+        catch (DbUpdateException ex) when (ex.InnerException is MySql.Data.MySqlClient.MySqlException { Number: 1062 }) { return Fail(ProfilesError.PlotAlreadyAssigned); }
+        await accountLock.CommitAsync(ct);
         return Result<AgronomistAssignment>.Success(assignment);
     }
-
-    /// <inheritdoc />
-    public async Task<Result<AgronomistAssignment>> Handle(ReassignAgronomistToPlotCommand command,
-        CancellationToken cancellationToken)
+    public async Task<Result<AgronomistAssignment>> Handle(ReassignAgronomistToPlotCommand command, CancellationToken ct)
     {
-        await using var quotaLock = await advisorPlotQuota.LockAccountAsync(command.AgronomistUserId,
-            cancellationToken);
-
-        var assignment = await agronomistAssignmentRepository.FindByIdAsync(command.AgronomistAssignmentId,
-            cancellationToken);
-        if (assignment is null)
-            return Result<AgronomistAssignment>.Failure(ProfilesErrors.AgronomistAssignmentNotFound,
-                ProfilesError.AgronomistAssignmentNotFound);
-
-        if (!assignment.Active)
-            return Result<AgronomistAssignment>.Failure(ProfilesErrors.AssignmentInactive,
-                ProfilesError.AgronomistAssignmentNotFound);
-
-        if (assignment.AgronomistUserId == command.AgronomistUserId)
-            return Result<AgronomistAssignment>.Success(assignment);
-
-        if (await CheckQuotaAsync(command.AgronomistUserId, cancellationToken) is { } quotaError)
-            return Result<AgronomistAssignment>.Failure(quotaError.Error, quotaError.Code);
-
-        assignment.Reassign(command.AgronomistUserId, timeProvider.GetUtcNow().UtcDateTime);
-
-        try
-        {
-            await unitOfWork.CompleteAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Result<AgronomistAssignment>.Failure(ProfilesErrors.AssignmentChanged,
-                ProfilesError.PlotAlreadyAssigned);
-        }
-
-        await quotaLock.CommitAsync(cancellationToken);
+        var assignment = await assignments.FindByIdAsync(command.AgronomistAssignmentId, ct);
+        if (assignment is null) return Fail(ProfilesError.AgronomistAssignmentNotFound);
+        if (!await iam.IsAgronomist(command.AgronomistUserId, ct)) return Fail(ProfilesError.InvalidAgronomist);
+        var c = await cooperatives.FindByIdAsync(assignment.CooperativeId, ct);
+        if (c is null || !c.HasAgronomistInTeam(command.AgronomistUserId)) return Fail(ProfilesError.AgronomistNotInTeam);
+        await using var accountLock = await quota.LockAccountAsync(command.AgronomistUserId, ct);
+        if (assignment.AgronomistUserId != command.AgronomistUserId && await CheckQuota(command.AgronomistUserId, ct) is { } error) return Fail(error);
+        assignment.Reassign(command.AgronomistUserId, clock.GetUtcNow().UtcDateTime);
+        await unitOfWork.CompleteAsync(ct);
+        await accountLock.CommitAsync(ct);
         return Result<AgronomistAssignment>.Success(assignment);
     }
-
-    private async Task<(Error Error, ProfilesError Code)?> CheckQuotaAsync(long agronomistUserId,
-        CancellationToken cancellationToken)
+    private async Task<ProfilesError?> CheckQuota(long id, CancellationToken ct)
     {
-        var limit = await advisorPlotQuota.GetCurrentPlotLimitAsync(agronomistUserId, cancellationToken);
-        if (limit is null)
-            return (ProfilesErrors.AdvisorPlanRequired, ProfilesError.AdvisorPlotQuotaExceeded);
-
-        var active = await agronomistAssignmentRepository.CountActiveByAgronomistUserIdAsync(agronomistUserId,
-            cancellationToken);
-
-        return active >= limit.Value
-            ? (ProfilesErrors.AdvisorPlotQuotaExceeded, ProfilesError.AdvisorPlotQuotaExceeded)
-            : null;
+        var limit = await quota.GetCurrentPlotLimitAsync(id, ct);
+        if (limit is null) return ProfilesError.AdvisorPlanRequired;
+        return await assignments.CountActiveByAgronomistUserIdAsync(id, ct) >= limit ? ProfilesError.AdvisorPlotQuotaExceeded : null;
     }
-
-    private static bool IsDuplicateKey(DbUpdateException exception) =>
-        exception.InnerException is MySqlException { Number: DuplicateKeyErrorNumber };
 }
