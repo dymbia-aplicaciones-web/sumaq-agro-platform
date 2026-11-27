@@ -13,6 +13,9 @@ namespace SumaqAgro.Platform.Profiles.Infrastructure.Persistence.EntityFramework
 public class AgronomistAssignmentRepository(AppDbContext context)
     : BaseRepository<AgronomistAssignment>(context), IAgronomistAssignmentRepository
 {
+    public async Task<IEnumerable<AgronomistAssignment>> FindByProducerUserIdAsync(long id, CancellationToken ct) =>
+        await Context.Set<AgronomistAssignment>().AsNoTracking().AsSplitQuery().Where(a => a.ProducerUserId == id).ToListAsync(ct);
+
     /// <inheritdoc />
     public async Task<IEnumerable<AgronomistAssignment>> FindByCooperativeIdAsync(long cooperativeId,
         CancellationToken cancellationToken) =>
@@ -36,7 +39,7 @@ public class AgronomistAssignmentRepository(AppDbContext context)
         CancellationToken cancellationToken) =>
         await Context.Set<AgronomistAssignment>()
             .AsNoTracking()
-            .Where(assignment => assignment.AgronomistUserId == agronomistUserId && assignment.Active)
+            .Where(assignment => assignment.AgronomistUserId == agronomistUserId)
             .OrderBy(assignment => assignment.Id)
             .ToListAsync(cancellationToken);
 
