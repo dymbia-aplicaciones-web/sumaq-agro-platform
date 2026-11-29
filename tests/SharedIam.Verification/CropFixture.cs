@@ -113,6 +113,12 @@ internal sealed class CropFixture
                 case "ExistsForReport": return Task.FromResult(rows.Any(r => (long)typeof(T).GetProperty("PestReportId")!.GetValue(r)! == (long)args![0]!));
                 case "FindCapture": return Task.FromResult(rows.Cast<SatelliteObservation>().FirstOrDefault(r => r.PlotId == (long)args![0]! && r.CapturedAt == (DateTimeOffset)args[1]! && r.Source == (string)args[2]!));
                 case "FindImportKey": return Task.FromResult(rows.Cast<SatelliteObservation>().FirstOrDefault(r => r.ImportKey == (string)args![0]!));
+                case "FillMissingIndices":
+                    var parameters = args!;
+                    var observation = rows.Cast<SatelliteObservation>().Single(r => r.Id == (long)parameters[0]!);
+                    typeof(SatelliteObservation).GetProperty(nameof(SatelliteObservation.NdviMean))!.SetValue(observation, observation.NdviMean ?? (double?)parameters[1]);
+                    typeof(SatelliteObservation).GetProperty(nameof(SatelliteObservation.NdwiMean))!.SetValue(observation, observation.NdwiMean ?? (double?)parameters[2]);
+                    return Task.FromResult(observation);
                 case "DiscardPending": rows.Remove((T)args![0]!); return null;
                 default:
                     if(method.Name.StartsWith("FindBy"))

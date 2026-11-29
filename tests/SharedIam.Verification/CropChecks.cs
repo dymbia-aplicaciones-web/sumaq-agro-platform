@@ -115,6 +115,14 @@ internal static class CropChecks
         var savedId=observation.Value!.Id;
         observation=await f.ObservationCommands.Handle(import,default);
         check(observation.IsSuccess && observation.Value!.Id == savedId && f.Observations.Count == 1, "repeated satellite import reuses existing capture");
+        var partialFixture = new CropFixture();
+        partialFixture.Captures = call => new SatelliteMeasurement(partialFixture.Clock.Now.AddDays(-1).ToUnixTimeSeconds(),
+            "S2", call == 1 ? 0.5 : 0.4, call == 1 ? null : 0, 10);
+        var partial = await partialFixture.ObservationCommands.Handle(import, default);
+        var completed = await partialFixture.ObservationCommands.Handle(import, default);
+        check(partial.IsSuccess && completed.IsSuccess && completed.Value!.Id == partial.Value!.Id &&
+              completed.Value.NdviMean == 0.5 && completed.Value.NdwiMean == 0 && partialFixture.Observations.Count == 1,
+            "reimport completes a partial capture in place, keeps existing values and accepts zero");
         f.Captures=_ => { f.Polygon="changed"; return new SatelliteMeasurement(f.Clock.Now.ToUnixTimeSeconds(),"S2",0.4,0.2,10); };
         observation=await f.ObservationCommands.Handle(import,default);
         check(Equals(observation.Error,CropError.MonitoringPolygonChanged), "satellite import rejects a polygon changed during provider lookup");

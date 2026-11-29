@@ -6,5 +6,6 @@ public interface ISatelliteObservationRepository : IBaseRepository<SatelliteObse
     Task<IEnumerable<SatelliteObservation>> FindByPlotId(long plotId,CancellationToken ct);
     Task<SatelliteObservation?> FindCapture(long plotId,DateTimeOffset capturedAt,string source,CancellationToken ct);
     Task<SatelliteObservation?> FindImportKey(string key,CancellationToken ct);
+    Task<SatelliteObservation> FillMissingIndices(long id, double? ndvi, double? ndwi, CancellationToken ct);
     void DiscardPending(SatelliteObservation observation);
 }

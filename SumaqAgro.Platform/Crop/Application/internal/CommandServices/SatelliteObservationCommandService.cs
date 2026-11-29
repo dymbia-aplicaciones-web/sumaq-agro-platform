@@ -58,7 +58,7 @@ public class SatelliteObservationCommandService(ISatelliteObservationRepository 
         var at=DateTimeOffset.FromUnixTimeSeconds(capture.Timestamp);
         var observation=new SatelliteObservation(plotId,at,capture.Source,capture.Ndvi,capture.Ndwi,capture.Clouds,null);
         var existing=await repository.FindCapture(plotId,at,observation.Source,ct);
-        if(existing is not null) return Result<SatelliteObservation>.Success(existing);
+        if(existing is not null) return await ReuseCapture(existing, observation, ct);
         // Retain the existing .NET hash format; tuple lookup also recognizes manual and legacy captures.
         var identity=FormattableString.Invariant($"{plotId}|{capture.Timestamp}|{observation.Source}");
         var key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity))); observation.MarkImported(key);
@@ -68,9 +68,19 @@ public class SatelliteObservationCommandService(ISatelliteObservationRepository 
         {
             repository.DiscardPending(observation);
             existing=await repository.FindImportKey(key,ct); if(existing is null) throw;
-            return Result<SatelliteObservation>.Success(existing);
+            return await ReuseCapture(existing, observation, ct);
         }
         return Result<SatelliteObservation>.Success(observation);
     }
+
+    private async Task<Result<SatelliteObservation>> ReuseCapture(SatelliteObservation existing, SatelliteObservation imported, CancellationToken ct)
+    {
+        if ((existing.NdviMean is null && imported.NdviMean is not null) ||
+            (existing.NdwiMean is null && imported.NdwiMean is not null))
+            existing = await repository.FillMissingIndices(existing.Id, imported.NdviMean, imported.NdwiMean, ct);
+
+        return Result<SatelliteObservation>.Success(existing);
+    }
+
     private static bool IsProviderError(Exception e,CancellationToken ct) => e is MonitoringUnavailableException or HttpRequestException or JsonException or ArgumentException || e is OperationCanceledException && !ct.IsCancellationRequested;
 }
