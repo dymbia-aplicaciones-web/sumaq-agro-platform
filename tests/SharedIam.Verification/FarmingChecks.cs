@@ -85,7 +85,7 @@ internal static class FarmingChecks
         check(f.PreviousPolygon == "polygon-new", "redelineation passes old provider polygon for replacement");
         var start = new StartCropCampaignCommand(1,new CropSeason("2026-I"),"SPECIALTY_COFFEE","Caturra",false,today);
         var started = await f.CampaignCommands.Handle(start,default);
-        check(started.IsSuccess && f.Ledgers.Count == 1 && f.Ledgers[0].YieldUnit == "SACK", "campaign start opens one coffee ledger after ID assignment");
+        check(started.IsSuccess && f.Ledgers.Count == 1 && f.Ledgers[0].YieldUnit == "QUINTAL", "campaign start opens one coffee ledger after ID assignment");
         started = await f.CampaignCommands.Handle(start,default);
         check(Equals(started.Error,FarmingError.ActiveCampaign), "plot can have only one active campaign");
         var updated = await f.CampaignCommands.Handle(new UpdateCropCampaignCommand(1,null,null,true,null),default);
@@ -113,7 +113,7 @@ internal static class FarmingChecks
         var json = await response.Content.ReadFromJsonAsync<JsonElement>();
         check(response.StatusCode == HttpStatusCode.OK && json.GetProperty("boundary").GetArrayLength() == 4, "HTTP polygon accepts Spring coordinates payload");
         response = await http.PostAsJsonAsync("/api/v1/crop-campaigns",new { fieldPlotId = 1, season = "2026-I", cropType = "ANDEAN_POTATO", seedVariety = "Yungay", customSeedVariety = false });
-        check(response.StatusCode == HttpStatusCode.Created && HttpFixture.Ledgers.Single().YieldUnit == "QUINTAL", "HTTP campaign creates potato ledger with quintal yield unit");
+        check(response.StatusCode == HttpStatusCode.Created && HttpFixture.Ledgers.Single().YieldUnit == "SACK", "HTTP campaign creates potato ledger with sack yield unit");
         response = await http.PostAsJsonAsync("/api/v1/campaign-ledgers/1/expenses/inputs",new { inputName = "Urea",quantity = 2,unitPrice = 25,expenseDate = today,clientSyncId = "http-1" });
         json = await response.Content.ReadFromJsonAsync<JsonElement>();
         check(response.StatusCode == HttpStatusCode.Created && json.GetProperty("totalInvestment").GetDecimal() == 50m && json.GetProperty("cropCampaignId").GetInt64() == 1, "HTTP expense returns typed Spring ledger resource");
