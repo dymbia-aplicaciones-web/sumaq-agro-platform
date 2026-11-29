@@ -1,3 +1,4 @@
+using SumaqAgro.Platform.Shared.Infrastructure.Monitoring.AgroMonitoring;
 using System.Net.Http.Json;
 using System.Text.Json;
 using SumaqAgro.Platform.Farming.Application.Internal.OutboundServices;
@@ -12,7 +13,7 @@ public sealed class PolygonMonitoring(HttpClient client, IConfiguration configur
     public async Task<string?> ReplaceAsync(string? previousId, string name, PlotBoundary boundary,
         CancellationToken cancellationToken)
     {
-        var key = configuration["AgroMonitoring:ApiKey"] ?? configuration["AGROMONITORING_API_KEY"];
+        var key = configuration.GetApiKey();
         if (string.IsNullOrWhiteSpace(key)) return null;
 
         var query = "?appid=" + Uri.EscapeDataString(key);

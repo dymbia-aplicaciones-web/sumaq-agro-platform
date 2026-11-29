@@ -12,7 +12,7 @@ internal static class CropProviderChecks
     {
         using var handler=new Handler();
         using var client=new HttpClient(handler) { BaseAddress=new Uri("https://provider.example/agro/1.0/") };
-        var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["AgroMonitoring:ApiKey"]="test-key" }).Build();
+        var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["AgroMonitoring:ApiKey"] = "", ["AGROMONITORING_API_KEY"] = "test-key" }).Build();
         var imagery=new AgroMonitoringSatelliteImagery(client,config);
         var capture=await imagery.FindLatestAsync("poly",0,300,default);
         check(capture?.Timestamp == 100 && capture.Ndvi is not null && capture.Ndwi is not null,

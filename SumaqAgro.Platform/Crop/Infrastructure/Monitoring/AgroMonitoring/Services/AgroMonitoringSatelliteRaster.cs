@@ -1,3 +1,4 @@
+using SumaqAgro.Platform.Shared.Infrastructure.Monitoring.AgroMonitoring;
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
@@ -10,6 +11,7 @@ namespace SumaqAgro.Platform.Crop.Infrastructure.Monitoring.AgroMonitoring.Servi
 public sealed class AgroMonitoringSatelliteRaster(HttpClient client, IConfiguration configuration, SatelliteRasterSceneCache cache) : ISatelliteRaster
 {
     private const int MaxTileSize = 1024 * 1024;
+    private const int SearchMarginSeconds = 24 * 60 * 60;
     private static ReadOnlySpan<byte> PngSignature => [137, 80, 78, 71, 13, 10, 26, 10];
 
     public async Task<IReadOnlyCollection<string>> FindIndices(SatelliteCapture capture, CancellationToken ct) =>
@@ -52,8 +54,8 @@ public sealed class AgroMonitoringSatelliteRaster(HttpClient client, IConfigurat
         var path = QueryHelpers.AddQueryString("image/search", new Dictionary<string, string?>
         {
             ["polyid"] = capture.PolygonId,
-            ["start"] = (timestamp - 1).ToString(CultureInfo.InvariantCulture),
-            ["end"] = (timestamp + 1).ToString(CultureInfo.InvariantCulture),
+            ["start"] = (timestamp - SearchMarginSeconds).ToString(CultureInfo.InvariantCulture),
+            ["end"] = (timestamp + SearchMarginSeconds).ToString(CultureInfo.InvariantCulture),
             ["appid"] = ApiKey()
         });
 
@@ -88,7 +90,7 @@ public sealed class AgroMonitoringSatelliteRaster(HttpClient client, IConfigurat
     }
 
     private string ApiKey() =>
-        (configuration["AgroMonitoring:ApiKey"] ?? configuration["AGROMONITORING_API_KEY"]) is { Length: > 0 } key
+        configuration.GetApiKey() is { Length: > 0 } key
             ? key : throw new HttpRequestException("Satellite provider is not configured.");
 
     private sealed record Scene(long? Dt, string? Type, Tiles? Tile);

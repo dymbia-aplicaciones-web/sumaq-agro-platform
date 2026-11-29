@@ -43,4 +43,6 @@ public interface ISubscriptionCommandService
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The confirmed <see cref="Payment" />.</returns>
     Task<Result<Payment>> Handle(ConfirmPaymentCommand command, CancellationToken cancellationToken);
+
+    Task<Result<Payment>> Handle(ConfirmCheckoutCommand command, CancellationToken cancellationToken);
 }

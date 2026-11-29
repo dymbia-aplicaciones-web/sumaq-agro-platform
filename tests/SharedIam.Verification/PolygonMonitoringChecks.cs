@@ -14,7 +14,7 @@ internal static class PolygonMonitoringChecks
     {
         using var handler = new Handler();
         using var client = new HttpClient(handler) { BaseAddress = new Uri("https://monitoring.example/") };
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["AgroMonitoring:ApiKey"] = "test-key" }).Build();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["AgroMonitoring:ApiKey"] = "", ["AGROMONITORING_API_KEY"] = "test-key" }).Build();
         var adapter = new PolygonMonitoring(client,config,NullLogger<PolygonMonitoring>.Instance);
         var id = await adapter.ReplaceAsync("previous","Plot",PlotBoundary.Create(FarmingChecks.Ring),default);
         check(id == "new-polygon" && handler.Methods.SequenceEqual(new[] { "DELETE","POST" }), "AgroMonitoring adapter removes previous polygon before registering replacement");

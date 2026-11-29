@@ -31,6 +31,26 @@ public class MercadoPagoPaymentGateway(HttpClient client, IOptions<MercadoPagoSe
         return new CheckoutSession(id, url, ReadUri(document, "sandbox_init_point"));
     }
 
+    public async Task<string?> FindApprovedPaymentId(string reference, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"v1/payments/search?status=approved&sort=date_created&criteria=desc&external_reference={Uri.EscapeDataString(reference)}");
+        var payload = await Read(request, false, ct);
+        if (payload is not { } data || !data.TryGetProperty("results", out var results)
+            || results.ValueKind != JsonValueKind.Array)
+            throw new PaymentGatewayUnavailableException("Mercado Pago returned an invalid search response.");
+
+        foreach (var result in results.EnumerateArray())
+        {
+            if (result.ValueKind == JsonValueKind.Object && ReadText(result, "external_reference") == reference
+                && ReadText(result, "status") == "approved"
+                && ReadText(result, "id") is { Length: >= 1 and <= 30 } id && id.All(char.IsAsciiDigit))
+                return id;
+        }
+
+        return null;
+    }
+
     public async Task<ProviderPayment?> FindPayment(string providerPaymentId, CancellationToken ct)
     {
         if (providerPaymentId.Length is < 1 or > 30 || !providerPaymentId.All(char.IsAsciiDigit))

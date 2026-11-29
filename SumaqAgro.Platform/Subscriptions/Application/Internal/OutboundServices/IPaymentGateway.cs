@@ -20,6 +20,8 @@ public interface IPaymentGateway
     /// </exception>
     Task<CheckoutSession> CreateCheckout(CheckoutRequest request, CancellationToken cancellationToken);
 
+    Task<string?> FindApprovedPaymentId(string reference, CancellationToken cancellationToken);
+
     /// <summary>
     ///     Reads a payment from the provider.
     /// </summary>

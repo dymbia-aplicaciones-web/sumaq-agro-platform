@@ -61,6 +61,12 @@ internal sealed class SubscriptionFixture
         {
             if (ProviderFails) throw new PaymentGatewayUnavailableException("test outage");
             if (method.Name == "FindPayment") { ProviderReads++; return Task.FromResult(Provider); }
+            if (method.Name == "FindApprovedPaymentId")
+            {
+                ProviderReads++;
+                return Task.FromResult(Provider is { Status: EProviderPaymentStatus.Approved } approved &&
+                    approved.Reference == (string)args![0]! ? approved.ProviderPaymentId : null);
+            }
             CheckoutRequest = (CheckoutRequest)args![0]!;
             return Task.FromResult(new CheckoutSession("preference-1", new Uri("https://payments.example/checkout"), null));
         });

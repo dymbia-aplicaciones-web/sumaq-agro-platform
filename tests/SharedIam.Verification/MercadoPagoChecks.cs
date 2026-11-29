@@ -38,6 +38,9 @@ internal static class MercadoPagoChecks
             handler.Response = $$"""{"id":123,"status":"{{status}}"}""";
             check((await gateway.FindPayment("123", default))!.Status == EProviderPaymentStatus.Rejected, $"Mercado Pago {status} maps to rejected");
         }
+        handler.Response = """{"results":[{"id":111,"external_reference":"other","status":"approved"},{"id":222,"external_reference":"mp-reference","status":"pending"},{"id":333,"external_reference":"mp-reference","status":"approved"}]}""";
+        check(await gateway.FindApprovedPaymentId("mp-reference", default) == "333" && handler.Path == "/v1/payments/search",
+            "Mercado Pago search matches the exact approved external reference");
         handler.Status = HttpStatusCode.NotFound;
         check(await gateway.FindPayment("123", default) is null, "Mercado Pago 404 maps to unknown payment");
         handler.Status = HttpStatusCode.OK;
