@@ -9,6 +9,6 @@ public class CropCampaignStartedEventHandler(ICampaignLedgerRepository ledgers) 
     public async Task Handle(CropCampaignStartedEvent e, CancellationToken ct)
     {
         if (await ledgers.FindByCampaign(e.CropCampaignId, ct) is null)
-            await ledgers.AddAsync(new CampaignLedger(e.CropCampaignId, e.CropType == "SPECIALTY_COFFEE" ? "SACK" : "QUINTAL"), ct);
+            await ledgers.AddAsync(new CampaignLedger(e.CropCampaignId, e.CropType == "SPECIALTY_COFFEE" ? "QUINTAL" : "SACK"), ct);
     }
 }

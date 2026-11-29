@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Cortex.Mediator;
+using SumaqAgro.Platform.Shared.Application.Internal.OutboundServices;
 using Cortex.Mediator.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -37,6 +38,15 @@ internal static class CropChecks
         services.AddSingleton<IFieldInspectionQueryService>(new FieldInspectionQueryService(HttpFixture.InspectionRepository));
         services.AddSingleton<ITechnicalPrescriptionQueryService>(new TechnicalPrescriptionQueryService(HttpFixture.PrescriptionRepository));
         services.AddSingleton<IRegionalBulletinQueryService>(new RegionalBulletinQueryService(HttpFixture.BulletinRepository));
+        var raster = Stub.For<ISatelliteRaster>((method, _) => method.Name switch
+        {
+            "FindIndices" => Task.FromResult<IReadOnlyCollection<string>>(["NDVI", "NDWI"]),
+            "ReadTile" => Task.FromResult<byte[]?>([137, 80, 78, 71, 13, 10, 26, 10]),
+            _ => throw new NotSupportedException(method.Name)
+        });
+        var access = Stub.For<IProducerPlotAccess>((_, _) => Task.FromResult(false));
+        services.AddSingleton<ISatelliteRasterQueryService>(
+            new SatelliteRasterQueryService(HttpFixture.ObservationRepository, HttpFixture.Farming, access, raster));
         services.AddSingleton<ISatelliteObservationQueryService>(new SatelliteObservationQueryService(HttpFixture.ObservationRepository));
         services.AddSingleton<IClimateForecastQueryService>(new ClimateForecastQueryService(HttpFixture.ForecastRepository));
         services.AddSingleton<IAgroclimaticAlertQueryService>(new AgroclimaticAlertQueryService(HttpFixture.AlertRepository));
@@ -146,11 +156,17 @@ internal static class CropChecks
         check(f.Emails.Count == sent+1, "low severity alert does not send email");
 
         var queue=new SatelliteImportQueue();
-        var linked=new FieldPlotPolygonLinkedEventHandler(queue,actions);
+        var eventServices = new ServiceCollection();
+        eventServices.AddLogging();
+        eventServices.AddSingleton<ISatelliteImportQueue>(queue);
+        eventServices.AddSingleton<IAfterCommitActions>(actions);
+        eventServices.AddCortexMediator([typeof(FieldPlotPolygonLinkedEvent)]);
+        await using var eventProvider = eventServices.BuildServiceProvider();
+        var polygonEvents = eventProvider.GetRequiredService<IMediator>();
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(5));
         await using var jobs=queue.ReadAll(timeout.Token).GetAsyncEnumerator();
         var pending=jobs.MoveNextAsync().AsTask();
-        await linked.Handle(new FieldPlotPolygonLinkedEvent(1,"old"),default);
+        await polygonEvents.PublishAsync(new FieldPlotPolygonLinkedEvent(1, "old"), default);
         check(!pending.IsCompleted, "polygon job is not enqueued before commit");
         await actions.ExecuteAsync(default); await pending;
         var before=f.ImageryCalls;
@@ -195,6 +211,20 @@ internal static class CropChecks
         check(response.StatusCode == HttpStatusCode.OK, "HTTP satellite import resolves authenticated user from custom middleware");
         response=await http.PostAsJsonAsync("/api/v1/satellite-observations/imports/latest",new { plotId=1 });
         check(response.StatusCode == HttpStatusCode.OK && HttpFixture.Observations.Count == 1, "HTTP latest import reuses existing capture");
+        var rasterPath = $"/api/v1/satellite-observations/{HttpFixture.Observations.Single().Id}/imagery";
+        using var metadata = await http.GetAsync(rasterPath + "?plotId=1");
+        check(metadata.StatusCode == HttpStatusCode.OK &&
+              (await metadata.Content.ReadAsStringAsync()).Contains("NDWI"),
+            "HTTP satellite metadata exposes available indices for a saved observation");
+        using var tile = await http.GetAsync(rasterPath + "/NDVI/0/0/0?plotId=1");
+        check(tile.StatusCode == HttpStatusCode.OK && tile.Content.Headers.ContentType?.MediaType == "image/png" &&
+              tile.Headers.CacheControl?.NoStore == true && tile.Headers.Contains("X-Content-Type-Options"),
+            "HTTP satellite tile serves PNG without client caching");
+        using var mismatchedPlot = await http.GetAsync(rasterPath + "?plotId=2");
+        check(mismatchedPlot.StatusCode == HttpStatusCode.NotFound, "HTTP imagery masks mismatched plot IDs");
+        using var invalidTile = await http.GetAsync(rasterPath + "/NDVI/0/1/0?plotId=1");
+        check(invalidTile.StatusCode == HttpStatusCode.BadRequest, "HTTP imagery rejects out-of-range tile coordinates");
+
         response=await http.PostAsJsonAsync("/api/v1/climate-forecasts/imports",new { plotId=1 });
         check(response.StatusCode == HttpStatusCode.NotFound && (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString()!.Contains("pronóstico"), "HTTP unavailable forecast returns localized 404");
         response=await http.PostAsJsonAsync("/api/v1/regional-bulletins",new { agronomistId=9,region="Lima",title="Bulletin" });
@@ -204,7 +234,7 @@ internal static class CropChecks
         var api=await http.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
         var prefixes=new[] { "/api/v1/pest-reports","/api/v1/field-inspections","/api/v1/technical-prescriptions","/api/v1/regional-bulletins","/api/v1/satellite-observations","/api/v1/climate-forecasts","/api/v1/agroclimatic-alerts" };
         var count=api.GetProperty("paths").EnumerateObject().Where(p => prefixes.Any(prefix => p.Name.StartsWith(prefix))).Sum(p => p.Value.EnumerateObject().Count(op => new[] { "get","post","put","patch","delete" }.Contains(op.Name)));
-        check(count == 20, "OpenAPI exposes all 20 Spring Crop operations");
+        check(count == 22, "OpenAPI exposes Crop operations including both raster reads");
         await CropProviderChecks.Run(check);
     }
 }

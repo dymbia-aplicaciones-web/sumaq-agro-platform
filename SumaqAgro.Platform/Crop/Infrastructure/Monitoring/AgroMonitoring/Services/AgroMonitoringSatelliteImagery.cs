@@ -1,3 +1,4 @@
+using SumaqAgro.Platform.Shared.Infrastructure.Monitoring.AgroMonitoring;
 using Microsoft.AspNetCore.WebUtilities;
 using SumaqAgro.Platform.Crop.Application.Internal.OutboundServices;
 
@@ -7,7 +8,7 @@ public sealed class AgroMonitoringSatelliteImagery(HttpClient client, IConfigura
 {
     public async Task<SatelliteMeasurement?> FindLatestAsync(string polygonId, long start, long end, CancellationToken ct)
     {
-        var key = configuration["AgroMonitoring:ApiKey"] ?? configuration["AGROMONITORING_API_KEY"];
+        var key = configuration.GetApiKey();
         if (string.IsNullOrWhiteSpace(key)) throw new HttpRequestException("Satellite provider is not configured.");
 
         var path = QueryHelpers.AddQueryString("image/search", new Dictionary<string, string?>

@@ -101,6 +101,22 @@ internal static class SubscriptionsChecks
         f.Provider = f.Provider with { Status = EProviderPaymentStatus.Approved };
         confirmation = await f.Service.Handle(new ConfirmPaymentCommand("123", Fixture.AccountId), default);
         check(confirmation.Value!.Status == EPaymentStatus.Rejected && f.Writes == 1 && f.Subscription is null, "terminal payment outcome cannot be changed by a later notification");
+        f = new SubscriptionFixture();
+        var referencePayment = f.Pending();
+        var referenceCommand = new ConfirmCheckoutCommand(referencePayment.Reference, Fixture.AccountId);
+        var hiddenCheckout = await f.Service.Handle(referenceCommand with { UserId = 42 }, default);
+        check(Equals(hiddenCheckout.Error, SubscriptionsError.PaymentNotFound) && f.ProviderReads == 0,
+            "reference polling never asks the provider about another account's checkout");
+        var approvedPayment = f.Provider!;
+        f.Provider = null;
+        var pendingCheckout = await f.Service.Handle(referenceCommand, default);
+        check(pendingCheckout.Value!.IsPending && f.Writes == 0, "checkout remains pending before an approval");
+        f.Provider = approvedPayment;
+        var completedCheckout = await f.Service.Handle(referenceCommand, default);
+        await f.Service.Handle(referenceCommand, default);
+        check(completedCheckout.Value!.Status == EPaymentStatus.Completed && f.Writes == 1,
+            "reference polling activates an approved checkout only once");
+
         f = new SubscriptionFixture { SynchronizeLookups = true };
         f.Pending();
         var confirmations = await Task.WhenAll(

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -6,6 +7,7 @@ using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
 using SumaqAgro.Platform.Shared.Resources.Errors;
 using SumaqAgro.Platform.Subscriptions.Application.CommandServices;
+using SumaqAgro.Platform.Subscriptions.Domain.Model.Commands;
 using SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Resources;
 using SumaqAgro.Platform.Subscriptions.Interfaces.Rest.Transform;
 
@@ -22,6 +24,22 @@ public class PaymentConfirmationsController(
     ProblemDetailsFactory problemDetailsFactory)
     : ControllerBase
 {
+    [HttpPost("by-reference")]
+    [EndpointSummary("Confirm the authenticated account's checkout by reference")]
+    [ProducesResponseType(typeof(PaymentResource), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConfirmCheckout(
+        [FromQuery, Required, RegularExpression("^mp-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")] string reference,
+        CancellationToken cancellationToken)
+    {
+        if (HttpContext.GetAuthenticatedUser() is not { } account) return Unauthorized();
+
+        var result = await subscriptionCommandService.Handle(
+            new ConfirmCheckoutCommand(reference, account.Id.Value), cancellationToken);
+        return SubscriptionsActionResultAssembler.ToActionResultFromResult(
+            this, result, _errorLocalizer, _problemDetailsFactory,
+            payment => Ok(PaymentResourceFromEntityAssembler.ToResourceFromEntity(payment)));
+    }
+
     private readonly IStringLocalizer<ErrorMessages> _errorLocalizer = errorLocalizer;
     private readonly ProblemDetailsFactory _problemDetailsFactory = problemDetailsFactory;
 

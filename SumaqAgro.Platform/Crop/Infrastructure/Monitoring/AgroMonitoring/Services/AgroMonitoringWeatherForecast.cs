@@ -1,3 +1,4 @@
+using SumaqAgro.Platform.Shared.Infrastructure.Monitoring.AgroMonitoring;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.WebUtilities;
@@ -7,7 +8,7 @@ public class AgroMonitoringWeatherForecast(HttpClient client,IConfiguration conf
 {
     public async Task<IReadOnlyList<ForecastPoint>> FindForecast(string polygonId,CancellationToken ct)
     {
-        var key=configuration["AgroMonitoring:ApiKey"] ?? configuration["AGROMONITORING_API_KEY"];
+        var key=configuration.GetApiKey();
         if(string.IsNullOrWhiteSpace(key)) throw new MonitoringUnavailableException();
         var path=QueryHelpers.AddQueryString("weather/forecast",new Dictionary<string,string?> { ["polyid"]=polygonId,["appid"]=key });
         var items=await client.GetFromJsonAsync<Item?[]>(path,ct) ?? throw new MonitoringUnavailableException();

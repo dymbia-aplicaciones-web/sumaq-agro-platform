@@ -27,6 +27,21 @@ public class ProfilesContextFacade(IProfileCommandService profileCommands, IProf
     public async Task<string?> FetchFullNameByUserId(long userId, CancellationToken ct) => (await profiles.Handle(new GetProfileByUserIdQuery(userId), ct))?.Name.FullName;
     public async Task<string?> FetchPhoneNumberByUserId(long userId, CancellationToken ct) => userId <= 0 ? null : (await profiles.Handle(new GetProfileByUserIdQuery(userId), ct))?.PhoneNumber;
     public async Task<long?> FetchAgronomistUserIdByPlotId(long plotId, CancellationToken ct) => (await assignments.Handle(new GetAgronomistAssignedToPlotQuery(plotId), ct))?.AgronomistUserId;
+    public async Task<bool> CanViewProducerPlot(long viewerId, long producerId, long plotId, CancellationToken ct)
+    {
+        var assignment = await assignments.Handle(new GetAgronomistAssignedToPlotQuery(plotId), ct);
+        if (assignment is { Active: true } && assignment.ProducerUserId == producerId &&
+            assignment.AgronomistUserId == viewerId) return true;
+
+        var memberships = await cooperatives.Handle(new GetCooperativeMembersByUserIdQuery(producerId), ct);
+        foreach (var membership in memberships.Where(member => member.Active))
+        {
+            if (await ManagesCooperative(viewerId, membership.CooperativeId.Value, ct)) return true;
+        }
+
+        return false;
+    }
+
     public async Task<bool> IsMemberOfCooperative(long cooperativeId, string dni, CancellationToken ct) =>
         cooperativeId > 0 && !string.IsNullOrWhiteSpace(dni) && (await cooperatives.Handle(new GetCooperativeByIdQuery(cooperativeId), ct))?.Members.Any(m => m.Active && m.Dni == dni.Trim()) == true;
     public async Task<bool> ManagesCooperative(long userId, long cooperativeId, CancellationToken ct) =>

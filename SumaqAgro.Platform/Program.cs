@@ -90,6 +90,25 @@ using SumaqAgro.Platform.Subscriptions.Interfaces.Acl;
 using ProblemDetailsFactory = SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails.ProblemDetailsFactory;
 
 var builder = WebApplication.CreateBuilder(args);
+// Accept the environment settings shared with the Open Source deployment.
+var emailOverrides = new Dictionary<string, string?>();
+void MapEmailSetting(string key, string? value)
+{
+    if (!string.IsNullOrWhiteSpace(value) &&
+        string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(key.Replace(":", "__"))))
+        emailOverrides[key] = value;
+}
+var recoveryEnabled = builder.Configuration["PASSWORD_RESET_EMAIL_ENABLED"];
+MapEmailSetting("Iam:PasswordRecovery:Enabled", recoveryEnabled);
+MapEmailSetting("Notifications:Email:Enabled", builder.Configuration["EMAIL_NOTIFICATIONS_ENABLED"] ?? recoveryEnabled);
+MapEmailSetting("Iam:PasswordRecovery:ResetUrl", builder.Configuration["PASSWORD_RESET_FRONTEND_URL"]);
+foreach (var section in new[] { "Iam:PasswordRecovery:Brevo", "Notifications:Email:Brevo" })
+{
+    MapEmailSetting(section + ":ApiKey", builder.Configuration["BREVO_API_KEY"]);
+    MapEmailSetting(section + ":SenderEmail", builder.Configuration["BREVO_SENDER_EMAIL"]);
+}
+MapEmailSetting("Notifications:Email:Brevo:SenderName", builder.Configuration["BREVO_SENDER_NAME"]);
+builder.Configuration.AddInMemoryCollection(emailOverrides);
 
 // Add services to the container.
 
@@ -308,6 +327,15 @@ builder.Services.AddScoped<IAgroclimaticAlertCommandService, AgroclimaticAlertCo
 builder.Services.AddScoped<IAgroclimaticAlertQueryService, AgroclimaticAlertQueryService>();
 builder.Services.AddScoped<SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.IExternalFarmingService, SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.ExternalFarmingService>();
 builder.Services.AddScoped<SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.IExternalIamService, SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.ExternalIamService>();
+builder.Services.AddScoped<IProducerPlotAccess, ProducerPlotAccess>();
+builder.Services.AddScoped<ISatelliteRasterQueryService, SatelliteRasterQueryService>();
+builder.Services.AddSingleton<SatelliteRasterSceneCache>();
+builder.Services.AddHttpClient<ISatelliteRaster, AgroMonitoringSatelliteRaster>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["AgroMonitoring:BaseUrl"]
+        ?? "https://api.agromonitoring.com/agro/1.0/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<ISatelliteImagery, AgroMonitoringSatelliteImagery>(client =>
 {
     var baseUrl=builder.Configuration["AgroMonitoring:BaseUrl"] ?? "https://api.agromonitoring.com/agro/1.0/";

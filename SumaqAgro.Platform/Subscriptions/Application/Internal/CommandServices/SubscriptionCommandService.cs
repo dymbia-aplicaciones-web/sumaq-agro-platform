@@ -81,6 +81,24 @@ public class SubscriptionCommandService(ISubscriptionRepository subscriptions, I
         return Result<PaymentCheckout>.Success(new PaymentCheckout(reference, amount, "PEN", checkout.CheckoutUrl, checkout.SandboxCheckoutUrl));
     }
 
+    public async Task<Result<Payment>> Handle(ConfirmCheckoutCommand command, CancellationToken ct)
+    {
+        var payment = await payments.FindByReferenceAsync(command.Reference, ct);
+        if (payment is null || payment.UserId != command.UserId) return NotFound();
+        if (!payment.IsPending) return Result<Payment>.Success(payment);
+
+        string? providerId;
+        try { providerId = await gateway.FindApprovedPaymentId(command.Reference, ct); }
+        catch (PaymentGatewayUnavailableException)
+        {
+            return Result<Payment>.Failure(SubscriptionsErrors.PaymentGatewayError, SubscriptionsError.PaymentGatewayError);
+        }
+
+        return providerId is null
+            ? Result<Payment>.Success(payment)
+            : await Handle(new ConfirmPaymentCommand(providerId, command.UserId), ct);
+    }
+
     public async Task<Result<Payment>> Handle(ConfirmPaymentCommand command, CancellationToken ct)
     {
         ProviderPayment? provider;
