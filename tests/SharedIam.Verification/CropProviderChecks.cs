@@ -1,8 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using SumaqAgro.Platform.Crop.Infrastructure.Monitoring.AgroMonitoring.Services;
 using SumaqAgro.Platform.Crop.Application.Internal.OutboundServices;
+using SumaqAgro.Platform.Crop.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 
 namespace SharedIam.Verification;
 
@@ -18,6 +23,15 @@ internal static class CropProviderChecks
         check(capture?.Timestamp == 100 && capture.Ndvi is not null && capture.Ndwi is not null,
             "satellite adapter prefers complete older scene over latest partial scene");
         check(handler.Paths.Any(p => p.StartsWith("/stats/1.0/ndwi/poly")), "satellite adapter reads NDWI statistics as well as NDVI");
+        check(!handler.Paths.Contains("/stats/1.0/ndvi/poly"),
+            "complete scenes are checked before downloading statistics from single-index scenes");
+        handler.MissingLatestStatistics = true;
+        var callsBeforeMissing = handler.Paths.Count;
+        capture = await imagery.FindLatestAsync("poly", 0, 300, default);
+        check(handler.Paths.Skip(callsBeforeMissing).Contains("/stats/1.0/ndvi/poly") &&
+              capture?.Timestamp == 100 && capture.Ndvi is not null && capture.Ndwi is not null,
+            "a missing statistics resource does not abort the search for a complete capture");
+        handler.MissingLatestStatistics = false;
         handler.BadLink=true;
         var rejected=false;
         try { await imagery.FindLatestAsync("poly",0,300,default); } catch(HttpRequestException) { rejected=true; }
@@ -44,17 +58,53 @@ internal static class CropProviderChecks
         rejected=false;
         try { await disabled.FindForecast("poly",default); } catch(MonitoringUnavailableException) { rejected=true; }
         check(rejected && handler.Paths.Count == calls, "weather adapter without API key performs no HTTP request");
+
+        var commandProbe = new CaptureUpdateCommand();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySQL("Server=127.0.0.1;Database=verification_only;User=unused;Password=unused")
+            .AddInterceptors(new SuppressConnection(), commandProbe).Options);
+        try { await new SatelliteObservationRepository(db).FillMissingIndices(1, 0.5, 0, default); }
+        catch (StopBeforeExecuting) { }
+        check(commandProbe.Sql.Contains("UPDATE", StringComparison.OrdinalIgnoreCase) &&
+              commandProbe.Sql.Split("COALESCE", StringSplitOptions.None).Length == 3,
+            "MySQL translates missing-index repair into one atomic update without overwriting measured values");
+    }
+
+    private sealed class SuppressConnection : DbConnectionInterceptor
+    {
+        public override ValueTask<InterceptionResult> ConnectionOpeningAsync(DbConnection connection,
+            ConnectionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(InterceptionResult.Suppress());
+    }
+
+    private sealed class StopBeforeExecuting : Exception;
+
+    private sealed class CaptureUpdateCommand : DbCommandInterceptor
+    {
+        public string Sql { get; private set; } = "";
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            Sql = command.CommandText;
+            throw new StopBeforeExecuting();
+        }
     }
     private sealed class Handler : HttpMessageHandler
     {
         public bool BadLink;
+        public bool MissingLatestStatistics;
         public readonly List<string> Paths=[];
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct)
         {
             var path=request.RequestUri!.AbsolutePath; Paths.Add(path);
+            if (MissingLatestStatistics && path == "/stats/1.0/ndvi/poly")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
             string body;
             if(path.EndsWith("image/search")) body=BadLink
                 ? """[{"dt":200,"type":"S2","cl":2,"stats":{"ndvi":"https://evil.example/stats/1.0/ndvi/poly"}}]"""
+                : MissingLatestStatistics
+                ? """[{"dt":200,"type":"S2","cl":2,"stats":{"ndvi":"https://provider.example/stats/1.0/ndvi/poly","ndwi":"https://provider.example/stats/1.0/ndwi/poly"}},{"dt":100,"type":"L8","cl":2,"stats":{"ndvi":"https://provider.example/stats/1.0/ndvi2/poly","ndwi":"https://provider.example/stats/1.0/ndwi/poly"}}]"""
                 : """[{"dt":200,"type":"S2","cl":2,"stats":{"ndvi":"https://provider.example/stats/1.0/ndvi/poly"}},{"dt":100,"type":"L8","cl":2,"tile":{"ndvi":"https://provider.example/tile/1.0/{z}/{x}/{y}/ndvi/poly"},"stats":{"ndvi":"https://provider.example/stats/1.0/ndvi2/poly","ndwi":"https://provider.example/stats/1.0/ndwi/poly"}}]""";
             else if (path.StartsWith("/tile/"))
             {

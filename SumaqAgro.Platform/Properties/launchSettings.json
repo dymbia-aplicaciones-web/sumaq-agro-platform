@@ -2,9 +2,19 @@
   "profiles": {
     "SumaqAgro.Platform": {
       "commandName": "Project",
-      "applicationUrl": "http://localhost:5192",
+      "applicationUrl": "http://localhost:5192/",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5192/",
+        "NotificationsEmailBrevoSenderEmail": "sou1ayaka@gmail.com",
+        "ConnectionStrings__DefaultConnection": "Server=localhost;Port=3306;Database=sumaqagro_appweb;User=root;Password=admin;",
+        "AGROMONITORING_API_KEY": "3fd16607fcd2f3820baf3ebf4dda3838",
+        "NotificationsEmailBrevoApiKey": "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",
+        "EMAIL_NOTIFICATIONS_ENABLED": "true",
+        "TokenSettings__Secret": "+eMMYLuNhwkXZfxgEVxJ3AcCNaOUqgSYc/9Wnw84QtkgUu+Rp9yC8iqSfMNF7kJvHgo2YkbQeHzcc9DknTxvmg==",
+        "NotificationsEmailEnabled": "true",
+        "PaymentsMercadoPagoAccessToken": "APP_USR-3219850477874650-112214-792b1bb80d414c14a9eeb710933ad790-3864413895",
+        "PASSWORD_RESET_EMAIL_ENABLED": "true"
       }
     }
   }
