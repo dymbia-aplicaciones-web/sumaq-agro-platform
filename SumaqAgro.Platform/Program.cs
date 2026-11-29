@@ -308,6 +308,15 @@ builder.Services.AddScoped<IAgroclimaticAlertCommandService, AgroclimaticAlertCo
 builder.Services.AddScoped<IAgroclimaticAlertQueryService, AgroclimaticAlertQueryService>();
 builder.Services.AddScoped<SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.IExternalFarmingService, SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.ExternalFarmingService>();
 builder.Services.AddScoped<SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.IExternalIamService, SumaqAgro.Platform.Crop.Application.Internal.OutboundServices.ExternalIamService>();
+builder.Services.AddScoped<IProducerPlotAccess, ProducerPlotAccess>();
+builder.Services.AddScoped<ISatelliteRasterQueryService, SatelliteRasterQueryService>();
+builder.Services.AddSingleton<SatelliteRasterSceneCache>();
+builder.Services.AddHttpClient<ISatelliteRaster, AgroMonitoringSatelliteRaster>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["AgroMonitoring:BaseUrl"]
+        ?? "https://api.agromonitoring.com/agro/1.0/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<ISatelliteImagery, AgroMonitoringSatelliteImagery>(client =>
 {
     var baseUrl=builder.Configuration["AgroMonitoring:BaseUrl"] ?? "https://api.agromonitoring.com/agro/1.0/";
