@@ -1,5 +1,6 @@
 # SumaqAgro Platform
 
+![Release](https://img.shields.io/badge/Release-v2.0.0-blue?style=flat&logo=github&logoColor=white)
 ![C# 14](https://img.shields.io/badge/C%23-14-239120?style=flat&logo=dotnet&logoColor=white)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat&logo=dotnet&logoColor=white)
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-Web_API-512BD4?style=flat&logo=dotnet&logoColor=white)
