@@ -1,6 +1,6 @@
 # SumaqAgro Platform
 
-SumaqAgro is an agricultural management platform developed by **Dymbia** for Peruvian farmers, cooperatives and agronomists. This repository contains its C# REST API for Andean potato and specialty coffee production, adapted from the [Java implementation](https://github.com/dymbia-opensource/sumaq-agro-platform). The Vue/PrimeVue frontend lives in a separate repository.
+SumaqAgro is an agricultural management platform developed by Dymbia for Peruvian farmers, cooperatives and agronomists. This repository contains its C# REST API for Andean potato and specialty coffee production. The Vue/PrimeVue frontend lives in a separate repository.
 
 | Academic information | Details |
 | --- | --- |
