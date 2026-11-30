@@ -1,0 +1,486 @@
+back iam
+
+@startuml
+left to right direction
+set separator none
+hide empty members
+title
+  <b>SumaqAgro Platform - IAM - Complete Class Diagram</b>
+  <i>C# 14 | ASP.NET Core 10 | EF Core | MySQL | JWT | BCrypt | Brevo</i>
+end title
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 5
+skinparam dpi 150
+scale max 2200*2400
+package "SumaqAgro.Platform.Iam" as IamRoot {
+  package "Domain" as IamPkg1 {
+    package "Model" as IamPkg2 {
+      package "Aggregates" as IamPkg3 {
+        class "User" as User <<Aggregate>> {
+          +Id: UserId
+          +Email: string
+          +PasswordHash: string
+          +Roles: ICollection<Role>
+          +RoleNames: IEnumerable<string>
+          +CreatedAt: DateTimeOffset?
+          +UpdatedAt: DateTimeOffset?
+          +GrantRole(role: Role): User
+          +HasRole(role: ERoles): bool
+          +UpdatePasswordHash(passwordHash: string): User
+          +RecordRegistration(firstName, lastName): void
+        }
+      }
+      package "Entities" as IamPkg4 {
+        class "Role" as Role <<Entity>> {
+          +Id: RoleId
+          +Name: ERoles
+          +Users: ICollection<User>
+          +ToRoleName(): string
+        }
+        class "PasswordResetToken" as ResetToken <<Entity>> {
+          +Digest: string
+          +UserId: UserId
+          +ExpiresAt: DateTime
+          +Used: bool
+          +IsExpired(now: DateTime): bool
+          +TryConsume(now: DateTime): bool
+        }
+      }
+      package "ValueObjects" as IamPkg5 {
+        class "UserId" as UserId <<Record struct>> {
+          +Value: long
+        }
+        class "RoleId" as RoleId <<Record struct>> {
+          +Value: long
+        }
+        class "EmailAddress" as EmailAddress <<Value object>> {
+          +Value: string
+        }
+        enum "ERoles" as ERoles {
+          Farmer
+          CooperativeDirector
+          Agronomist
+        }
+      }
+      package "Commands" as IamPkg6 {
+        class "SignUpCommand" as SignUpCommand <<Record>> {
+          +Email: string
+          +Password: string
+          +Role: ERoles
+          +FirstName: string
+          +LastName: string
+        }
+        class "SignInCommand" as SignInCommand <<Record>> {
+          +Email: string
+          +Password: string
+        }
+        class "RequestPasswordResetCommand" as RequestCommand <<Record>> {
+          +Email: string
+        }
+        class "ResetPasswordCommand" as ResetCommand <<Record>> {
+          +Token: string
+          +NewPassword: string
+        }
+        class "SeedRolesCommand" as SeedCommand <<Record>>
+      }
+      package "Events" as IamPkg7 {
+        class "UserRegisteredEvent" as RegisteredEvent <<Record>> {
+          +UserId: long
+          +FirstName: string
+          +LastName: string
+        }
+      }
+    }
+    package "Repositories" as IamPkg8 {
+      interface "IUserRepository" as IUserRepo <<Repository>> {
+        +FindByEmailAsync(email: EmailAddress, ct): Task<User?>
+        +ExistsByEmailAsync(email: EmailAddress, ct): Task<bool>
+        +BeginRegistrationAsync(ct): Task
+        +Detach(user: User): void
+      }
+      interface "IRoleRepository" as IRoleRepo <<Repository>> {
+        +FindByNameAsync(name: ERoles, ct): Task<Role?>
+        +ExistsByNameAsync(name: ERoles, ct): Task<bool>
+      }
+      interface "IPasswordResetTokenRepository" as IResetRepo <<Repository>> {
+        +Add(token: PasswordResetToken): void
+        +FindByDigestAsync(digest: string, ct): Task<PasswordResetToken?>
+      }
+    }
+  }
+  package "Application" as IamPkg9 {
+    package "CommandServices" as IamPkg10 {
+      interface "IUserCommandService" as IUserCommands <<Service>> {
+        +Handle(command: SignUpCommand, ct): Task<Result<User>>
+        +Handle(command: SignInCommand, ct): Task<Result<(User, string)>>
+      }
+      interface "IRoleCommandService" as IRoleCommands <<Service>> {
+        +Handle(command: SeedRolesCommand, ct): Task<Result>
+      }
+      interface "IPasswordRecoveryService" as IRecovery <<Service>> {
+        +Handle(command: RequestPasswordResetCommand, ct): Task<Result>
+        +Handle(command: ResetPasswordCommand, ct): Task<Result>
+      }
+    }
+    package "QueryServices" as IamPkg11 {
+      interface "IUserQueryService" as IQueries <<Service>> {
+        +Handle(query: GetUserByIdQuery, ct): Task<User?>
+        +Handle(query: GetUserByEmailQuery, ct): Task<User?>
+        +Handle(query: GetAllUsersQuery, ct): Task<IEnumerable<User>>
+      }
+    }
+    package "Internal" as IamPkg12 {
+      package "CommandServices" as IamPkg13 {
+        class "UserCommandService" as UserCommands <<Service>> {
+          +Handle(command: SignUpCommand, ct): Task
+          +Handle(command: SignInCommand, ct): Task
+        }
+        class "RoleCommandService" as RoleCommands <<Service>> {
+          +Handle(command: SeedRolesCommand, ct): Task
+        }
+        class "PasswordRecoveryService" as Recovery <<Service>> {
+          +Handle(command: RequestPasswordResetCommand, ct): Task
+          +Handle(command: ResetPasswordCommand, ct): Task
+        }
+      }
+      package "QueryServices" as IamPkg14 {
+        class "UserQueryService" as Queries <<Service>>
+      }
+      package "OutboundServices" as IamPkg15 {
+        interface "IHashingService" as IHash <<Port>> {
+          +HashPassword(password: string): string
+          +VerifyPassword(password: string, passwordHash: string): bool
+        }
+        interface "ITokenService" as IToken <<Port>> {
+          +GenerateToken(user: User): string
+          +ValidateToken(token: string): Task<string?>
+        }
+        interface "IPasswordResetTokenCodec" as ICodec <<Port>> {
+          +Generate(): string
+          +Hash(token: string): string
+        }
+        interface "IPasswordResetEmail" as IEmail <<Port>> {
+          +IsEnabled: bool
+          +SendAsync(email: string, token: string, ct): Task
+        }
+        interface "IInitialProfiles" as IInitial <<Port>> {
+          +Create(userId, firstName, lastName): void
+          +AcceptAgronomistInvitationsAsync(userId, email, ct): Task
+        }
+        class "InitialProfiles" as Initial <<Adapter>>
+      }
+      package "EventHandlers" as IamPkg16 {
+        class "ApplicationReadyEventHandler" as Ready <<Hosted service>> {
+          +StartAsync(ct): Task
+          +StopAsync(ct): Task
+        }
+        class "UserRegisteredEventHandler" as RegisteredHandler <<Event handler>> {
+          +Handle(domainEvent: UserRegisteredEvent, ct): Task
+        }
+      }
+    }
+    package "Acl" as IamPkg17 {
+      class "IamContextFacade" as Facade <<Facade>> {
+        +FetchUserIdByEmail(email, ct): Task<long>
+        +FetchEmailByUserId(userId, ct): Task<string>
+        +UserHasRole(userId, roleName, ct): Task<bool>
+        +FetchAccountByEmail(email, ct): Task<IamAccount?>
+        +FetchAccountByUserId(userId, ct): Task<IamAccount?>
+        +ExistsUser(userId, ct): Task<bool>
+      }
+    }
+  }
+  package "Infrastructure" as IamPkg18 {
+    package "Hashing" as IamPkg19 {
+      package "BCrypt" as IamPkg20 {
+        package "Services" as IamPkg21 {
+          class "HashingService" as Hash <<Adapter>> {
+            +HashPassword(password: string): string
+            +VerifyPassword(password, passwordHash): bool
+          }
+        }
+      }
+    }
+    package "Tokens" as IamPkg22 {
+      package "Jwt" as IamPkg23 {
+        package "Services" as IamPkg24 {
+          class "TokenService" as Token <<Adapter>> {
+            +GenerateToken(user: User): string
+            +ValidateToken(token: string): Task<string?>
+          }
+        }
+        package "Configuration" as IamPkg25 {
+          class "TokenSettings" as TokenSettings <<Configuration>> {
+            +Secret: string
+            +ExpirationMinutes: int
+          }
+        }
+      }
+      package "Recovery" as IamPkg26 {
+        class "SecurePasswordResetTokenCodec" as Codec <<Adapter>> {
+          +Generate(): string
+          +Hash(token: string): string
+        }
+      }
+    }
+    package "Email" as IamPkg27 {
+      class "DisabledPasswordResetEmail" as DisabledEmail <<Adapter>> {
+        +IsEnabled: bool
+        +SendAsync(email, token, ct): Task
+      }
+      package "Brevo" as IamPkg28 {
+        package "Services" as IamPkg29 {
+          class "BrevoPasswordResetEmail" as Brevo <<Adapter>> {
+            +IsEnabled: bool
+            +SendAsync(email, token, ct): Task
+          }
+        }
+      }
+      package "Configuration" as IamPkg30 {
+        class "PasswordRecoverySettings" as RecoverySettings <<Configuration>> {
+          +Enabled: bool
+          +ResetUrl: string
+          +Brevo: BrevoPasswordRecoverySettings
+        }
+        class "BrevoPasswordRecoverySettings" as BrevoSettings <<Configuration>> {
+          +ApiKey: string
+          +SenderEmail: string
+        }
+      }
+    }
+    package "Pipeline" as IamPkg31 {
+      package "Middleware" as IamPkg32 {
+        package "Components" as IamPkg33 {
+          class "RequestAuthorizationMiddleware" as Middleware <<Middleware>> {
+            +InvokeAsync(context, userQueryService, tokenService): Task
+          }
+        }
+        package "Attributes" as IamPkg34 {
+          class "AuthorizeAttribute" as Authorize <<Authorization filter>> {
+            +OnAuthorization(context): void
+          }
+          class "AllowAnonymousAttribute" as Anonymous <<Attribute>>
+        }
+      }
+    }
+    package "Persistence" as IamPkg35 {
+      package "EntityFrameworkCore" as IamPkg36 {
+        package "Repositories" as IamPkg37 {
+          class "UserRepository" as UserRepo <<Adapter>>
+          class "RoleRepository" as RoleRepo <<Adapter>>
+          class "PasswordResetTokenRepository" as ResetRepo <<Adapter>>
+        }
+      }
+    }
+  }
+  package "Interfaces" as IamPkg38 {
+    package "Acl" as IamPkg39 {
+      interface "IIamContextFacade" as IUserFacade <<Facade>> {
+        +FetchUserIdByEmail(email, ct): Task<long>
+        +FetchEmailByUserId(userId, ct): Task<string>
+        +UserHasRole(userId, roleName, ct): Task<bool>
+        +FetchAccountByEmail(email, ct): Task<IamAccount?>
+        +FetchAccountByUserId(userId, ct): Task<IamAccount?>
+        +ExistsUser(userId, ct): Task<bool>
+      }
+      class "IamAccount" as IamAccount <<Record>> {
+        +Id: long
+        +Email: string
+        +Roles: IReadOnlyCollection<string>
+        +Role: string
+        +HasRole(roleName: string): bool
+      }
+    }
+    package "Rest" as IamPkg40 {
+      class "UsersController" as UsersController <<Controller>> {
+        +CreateUser(signUpResource: SignUpResource, ct): Task<IActionResult>
+      }
+      class "TokensController" as TokensController <<Controller>> {
+        +GenerateToken(signInResource: SignInResource, ct): Task<IActionResult>
+      }
+      class "PasswordRecoveryRequestsController" as RecoveryController <<Controller>> {
+        +RequestReset(resource: RequestPasswordResetResource, ct): Task<IActionResult>
+      }
+      class "PasswordResetsController" as ResetController <<Controller>> {
+        +ResetPassword(resource: ResetPasswordResource, ct): Task<IActionResult>
+      }
+      package "Resources" as IamPkg41 {
+        class "AuthenticatedUserResource" as AuthResource <<Record>> {
+          +Id: long
+          +Email: string
+          +Roles: IEnumerable<string>
+          +Token: string
+          +FullName: string?
+        }
+        class "UserResource" as UserResource <<Record>> {
+          +Id: long
+          +Email: string
+          +Roles: IEnumerable<string>
+        }
+        class "SignInResource" as SignInResource <<Record>> {
+          +Email: string
+          +Password: string
+        }
+        class "SignUpResource" as SignUpResource <<Record>> {
+          +Email: string
+          +Password: string
+          +Roles: string[]
+          +Profile: ProfileResource
+        }
+        class "ProfileResource" as ProfileResource <<Record>> {
+          +FirstName: string
+          +LastName: string
+        }
+        class "RequestPasswordResetResource" as RequestResource <<Record>> {
+          +Email: string
+        }
+        class "ResetPasswordResource" as ResetResource <<Record>> {
+          +Token: string
+          +NewPassword: string
+        }
+      }
+      package "Transform" as IamPkg42 {
+        class "AuthenticatedUserResourceFromEntityAssembler" as AuthAssembler <<Assembler>> {
+          +{static} ToResourceFromEntity(user, token, fullName): AuthenticatedUserResource
+        }
+        class "UserResourceFromEntityAssembler" as UserAssembler <<Assembler>> {
+          +{static} ToResourceFromEntity(user: User): UserResource
+        }
+        class "SignInCommandFromResourceAssembler" as SignInAssembler <<Assembler>> {
+          +{static} ToCommandFromResource(resource): SignInCommand
+        }
+        class "SignUpCommandFromResourceAssembler" as SignUpAssembler <<Assembler>> {
+          +{static} ToCommandFromResource(resource): SignUpCommand
+        }
+        class "RequestPasswordResetCommandFromResourceAssembler" as RequestAssembler <<Assembler>> {
+          +{static} ToCommandFromResource(resource): RequestPasswordResetCommand
+        }
+        class "ResetPasswordCommandFromResourceAssembler" as ResetAssembler <<Assembler>> {
+          +{static} ToCommandFromResource(resource): ResetPasswordCommand
+        }
+        class "IamActionResultAssembler" as ResultAssembler <<Assembler>> {
+          +{static} ToActionResultFromSignUpResult(...): IActionResult
+        }
+      }
+    }
+  }
+}
+package "Referenced elements" as Refs {
+  abstract class "AggregateRoot" as AggregateRoot <<Shared>>
+  interface "IAuditableEntity" as IAuditable <<Shared>>
+  interface "IEvent" as EventPort <<Shared>>
+  interface "IHostedService" as IHosted <<ASP.NET Core>>
+  interface "IUnitOfWork" as Uow <<Shared>>
+  interface "IProfilesContextFacade" as Profiles <<Profiles ACL>>
+  class "AppDbContext" as DbContext <<Shared>>
+  class "ProblemDetailsFactory" as Problems <<Shared>>
+}
+User --|> AggregateRoot
+User ..|> IAuditable
+User "0..*" -- "0..*" Role : roles
+User ..> EmailAddress : normalizes during construction
+User --> UserId
+Role --> RoleId
+Role --> ERoles
+ResetToken --> UserId
+User ..> RegisteredEvent : records
+RegisteredEvent ..|> EventPort
+SignUpCommand --> ERoles
+IUserRepo ..> User
+IRoleRepo ..> Role
+IResetRepo ..> ResetToken
+UserCommands ..|> IUserCommands
+RoleCommands ..|> IRoleCommands
+Recovery ..|> IRecovery
+Queries ..|> IQueries
+Initial ..|> IInitial
+Facade ..|> IUserFacade
+Hash ..|> IHash
+Token ..|> IToken
+Codec ..|> ICodec
+Brevo ..|> IEmail
+DisabledEmail ..|> IEmail
+UserRepo ..|> IUserRepo
+RoleRepo ..|> IRoleRepo
+ResetRepo ..|> IResetRepo
+Ready ..|> IHosted
+UserCommands --> IUserRepo
+UserCommands --> IRoleRepo
+UserCommands --> IHash
+UserCommands --> IToken
+UserCommands --> IInitial
+UserCommands --> Uow
+UserCommands ..> SignUpCommand
+UserCommands ..> SignInCommand
+RoleCommands --> IRoleRepo
+RoleCommands ..> SeedCommand
+Recovery --> IUserRepo
+Recovery --> IResetRepo
+Recovery --> IEmail
+Recovery --> ICodec
+Recovery --> IHash
+Recovery --> Uow
+Recovery ..> RequestCommand
+Recovery ..> ResetCommand
+Queries --> IUserRepo
+Initial ..> Profiles : cross-context ACL
+Facade --> IQueries
+Facade ..> IamAccount : builds
+Ready ..> IRoleCommands : seeds catalog
+RegisteredHandler ..> RegisteredEvent : handles
+Token --> TokenSettings
+Brevo --> RecoverySettings
+RecoverySettings --> BrevoSettings
+Middleware --> IToken
+Middleware --> IQueries
+Authorize ..> User : checks session and roles
+UserRepo --> DbContext : EF Core
+RoleRepo --> DbContext : EF Core
+ResetRepo --> DbContext : EF Core
+UsersController --> IUserCommands
+TokensController --> IUserCommands
+RecoveryController --> IRecovery
+ResetController --> IRecovery
+TokensController ..> Profiles : reads profile full name
+UsersController --> SignUpAssembler
+UsersController --> UserAssembler
+TokensController --> SignInAssembler
+TokensController --> AuthAssembler
+RecoveryController --> RequestAssembler
+ResetController --> ResetAssembler
+UsersController --> ResultAssembler
+TokensController --> ResultAssembler
+ResetController --> ResultAssembler
+ResultAssembler --> Problems
+SignInAssembler ..> SignInResource : reads
+SignInAssembler ..> SignInCommand : builds
+SignUpAssembler ..> SignUpResource : reads
+SignUpAssembler ..> SignUpCommand : builds
+RequestAssembler ..> RequestResource : reads
+RequestAssembler ..> RequestCommand : builds
+ResetAssembler ..> ResetResource : reads
+ResetAssembler ..> ResetCommand : builds
+AuthAssembler ..> User
+AuthAssembler ..> AuthResource : builds
+UserAssembler ..> User
+UserAssembler ..> UserResource : builds
+SignUpResource *-- ProfileResource
+note bottom of ERoles
+  REST names: ROLE_FARMER,
+  ROLE_COOPERATIVE_DIRECTOR, ROLE_AGRONOMIST.
+end note
+IamPkg1 -[hidden]down-> IamPkg9
+IamPkg9 -[hidden]down-> IamPkg18
+IamPkg18 -[hidden]down-> IamPkg38
+AggregateRoot -[hidden]down-> IAuditable
+AggregateRoot -[hidden]right-> Uow
+IAuditable -[hidden]down-> EventPort
+EventPort -[hidden]down-> IHosted
+Uow -[hidden]down-> Profiles
+Profiles -[hidden]down-> DbContext
+DbContext -[hidden]down-> Problems
+IamRoot -[hidden]down-> Refs
+@enduml
+

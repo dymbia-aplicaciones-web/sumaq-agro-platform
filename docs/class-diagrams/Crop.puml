@@ -1,0 +1,1202 @@
+crop back
+
+@startuml
+' Adapted from D:/sumaq-agro-platform-backendweb/SumaqAgro.Platform/Crop
+' Selected public members; cancellation token parameters omitted for readability.
+set separator none
+hide empty members
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam dpi 110
+scale max 6000*10000
+title SumaqAgro Platform - Crop Health - Complete Diagram\nC# 14 | ASP.NET Core 10 | Entity Framework Core | MySQL
+
+skinparam class<<aggregate>> {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+}
+skinparam class<<controller>> {
+  BackgroundColor #FFFDE7
+  BorderColor #C8A600
+}
+skinparam class<<service>> {
+  BackgroundColor #F3E5F5
+  BorderColor #7B1FA2
+}
+
+package "SumaqAgro.Platform" as P1 {
+  package "Crop" as P2 {
+    package "Application" as P3 {
+      package "CommandServices" as P4 {
+        interface "IAgroclimaticAlertCommandService" as IAgroclimaticAlertCommandService <<port>> {
+          +Handle(c: IssueAgroclimaticAlertCommand): Task<Result<AgroclimaticAlert>>
+        }
+        interface "IClimateForecastCommandService" as IClimateForecastCommandService <<port>> {
+          +Handle(c: RecordClimateForecastCommand): Task<Result<ClimateForecast>>
+          +Handle(c: ImportClimateForecastCommand): Task<Result<IReadOnlyList<ClimateForecast>>>
+        }
+        interface "IFieldInspectionCommandService" as IFieldInspectionCommandService <<port>> {
+          +Handle(c: ScheduleFieldInspectionCommand): Task<Result<FieldInspection>>
+          +Handle(c: CompleteFieldInspectionCommand): Task<Result<FieldInspection>>
+        }
+        interface "IPestReportCommandService" as IPestReportCommandService <<port>> {
+          +Handle(c: RecordPestReportCommand): Task<Result<PestReport>>
+          +Handle(c: DeletePestReportCommand): Task<Result<long>>
+          +Handle(c: MarkPestReportAsInspectedCommand): Task<Result<PestReport>>
+          +Handle(c: ResolvePestReportCommand): Task<Result<PestReport>>
+        }
+        interface "IRegionalBulletinCommandService" as IRegionalBulletinCommandService <<port>> {
+          +Handle(c: PublishRegionalBulletinCommand): Task<Result<RegionalBulletin>>
+        }
+        interface "ISatelliteObservationCommandService" as ISatelliteObservationCommandService <<port>> {
+          +Handle(c: RecordSatelliteObservationCommand): Task<Result<SatelliteObservation>>
+          +Handle(c: ImportSatelliteObservationCommand): Task<Result<SatelliteObservation>>
+          +Handle(c: RequestSatelliteObservationImportCommand): Task<Result<SatelliteObservation>>
+        }
+        interface "ITechnicalPrescriptionCommandService" as ITechnicalPrescriptionCommandService <<port>> {
+          +Handle(c: IssueTechnicalPrescriptionCommand): Task<Result<TechnicalPrescription>>
+          +Handle(c: RegisterTechnicalPrescriptionApplicationCommand): Task<Result<TechnicalPrescription>>
+        }
+      }
+      package "internal" as P5 {
+        package "Background" as P6 {
+          class "SatelliteImportJobProcessor" as SatelliteImportJobProcessor <<background processor>> {
+            +Process(job: SatelliteImportJob): Task
+          }
+        }
+        package "CommandServices" as P7 {
+          class "AgroclimaticAlertCommandService" as AgroclimaticAlertCommandService <<service>> {
+            +Handle(c: IssueAgroclimaticAlertCommand): Task<Result<AgroclimaticAlert>>
+          }
+          class "ClimateForecastCommandService" as ClimateForecastCommandService <<service>> {
+            +Handle(c: RecordClimateForecastCommand): Task<Result<ClimateForecast>>
+            +Handle(c: ImportClimateForecastCommand): Task<Result<IReadOnlyList<ClimateForecast>>>
+          }
+          class "FieldInspectionCommandService" as FieldInspectionCommandService <<service>> {
+            +Handle(c: ScheduleFieldInspectionCommand): Task<Result<FieldInspection>>
+            +Handle(c: CompleteFieldInspectionCommand): Task<Result<FieldInspection>>
+          }
+          class "PestReportCommandService" as PestReportCommandService <<service>> {
+            +Handle(c: RecordPestReportCommand): Task<Result<PestReport>>
+            +Handle(c: DeletePestReportCommand): Task<Result<long>>
+            +Handle(c: MarkPestReportAsInspectedCommand): Task<Result<PestReport>>
+            +Handle(c: ResolvePestReportCommand): Task<Result<PestReport>>
+          }
+          class "RegionalBulletinCommandService" as RegionalBulletinCommandService <<service>> {
+            +Handle(c: PublishRegionalBulletinCommand): Task<Result<RegionalBulletin>>
+          }
+          class "SatelliteObservationCommandService" as SatelliteObservationCommandService <<service>> {
+            +Handle(c: RecordSatelliteObservationCommand): Task<Result<SatelliteObservation>>
+            +Handle(c: ImportSatelliteObservationCommand): Task<Result<SatelliteObservation>>
+            +Handle(c: RequestSatelliteObservationImportCommand): Task<Result<SatelliteObservation>>
+          }
+          class "TechnicalPrescriptionCommandService" as TechnicalPrescriptionCommandService <<service>> {
+            +Handle(c: IssueTechnicalPrescriptionCommand): Task<Result<TechnicalPrescription>>
+            +Handle(c: RegisterTechnicalPrescriptionApplicationCommand): Task<Result<TechnicalPrescription>>
+          }
+          class "CropResults" as CropResults <<internal static utility>> {
+            +{static} Fail<T>(e: CropError): Result<T>
+          }
+        }
+        package "EventHandlers" as P8 {
+          class "AgroclimaticAlertIssuedEventHandler" as AgroclimaticAlertIssuedEventHandler <<event handler>> {
+            +Handle(e: AgroclimaticAlertIssuedEvent): Task
+          }
+          class "ClimateForecastRecordedEventHandler" as ClimateForecastRecordedEventHandler <<event handler>> {
+            +Handle(e: ClimateForecastRecordedEvent): Task
+          }
+          class "FieldInspectionCompletedEventHandler" as FieldInspectionCompletedEventHandler <<event handler>> {
+            +Handle(e: FieldInspectionCompletedEvent): Task
+          }
+          class "FieldPlotPolygonLinkedEventHandler" as FieldPlotPolygonLinkedEventHandler <<event handler>> {
+            +Handle(e: FieldPlotPolygonLinkedEvent): Task
+          }
+          class "PestReportRecordedEventHandler" as PestReportRecordedEventHandler <<event handler>> {
+            +Handle(e: PestReportRecordedEvent): Task
+          }
+          class "SatelliteObservationRecordedEventHandler" as SatelliteObservationRecordedEventHandler <<event handler>> {
+            +Handle(e: SatelliteObservationRecordedEvent): Task
+          }
+        }
+        package "OutboundServices" as P9 {
+          class "ExternalFarmingService" as ExternalFarmingService <<service>> {
+            +FetchOwner(id: long): Task<long?>
+            +FetchPolygon(id: long): Task<string>
+            +FetchRegion(id: long): Task<string>
+            +FetchOwnersByRegion(region: string): Task<IReadOnlyCollection<long>>
+          }
+          class "ExternalIamService" as ExternalIamService <<service>> {
+            +FetchEmail(id: long): Task<string>
+          }
+          class "ForecastPoint" as ForecastPoint <<record>> {
+            +At: DateTimeOffset
+            +TemperatureCelsius: double
+            +RainMillimeters: double
+          }
+          interface "IExternalFarmingService" as IExternalFarmingService <<port>> {
+            +FetchOwner(plotId: long): Task<long?>
+            +FetchPolygon(plotId: long): Task<string>
+            +FetchRegion(plotId: long): Task<string>
+            +FetchOwnersByRegion(region: string): Task<IReadOnlyCollection<long>>
+          }
+          interface "IExternalIamService" as IExternalIamService <<port>> {
+            +FetchEmail(userId: long): Task<string>
+          }
+          interface "ISatelliteImagery" as ISatelliteImagery <<port>> {
+            +FindLatestAsync(polygonId: string, start: long, end: long): Task<SatelliteMeasurement?>
+          }
+          interface "ISatelliteImportQueue" as ISatelliteImportQueue <<port>> {
+            +Enqueue(job: SatelliteImportJob): void
+            +ReadAll(): IAsyncEnumerable<SatelliteImportJob>
+          }
+          interface "IWeatherForecasting" as IWeatherForecasting <<port>> {
+            +FindForecast(polygonId: string): Task<IReadOnlyList<ForecastPoint>>
+          }
+          class "MonitoringUnavailableException" as MonitoringUnavailableException <<provider exception>>
+          class "SatelliteImportJob" as SatelliteImportJob <<record>> {
+            +PlotId: long
+            +PolygonId: string
+          }
+          class "SatelliteMeasurement" as SatelliteMeasurement <<record>> {
+            +Timestamp: long
+            +Source: string
+            +Ndvi: double?
+            +Ndwi: double?
+            +Clouds: double
+          }
+        }
+        package "QueryServices" as P10 {
+          class "AgroclimaticAlertQueryService" as AgroclimaticAlertQueryService <<service>> {
+            +Handle(q: GetAgroclimaticAlertByIdQuery): Task<AgroclimaticAlert?>
+            +Handle(q: GetAgroclimaticAlertsByRegionQuery): Task<IEnumerable<AgroclimaticAlert>>
+          }
+          class "ClimateForecastQueryService" as ClimateForecastQueryService <<service>> {
+            +Handle(q: GetClimateForecastByIdQuery): Task<ClimateForecast?>
+            +Handle(q: GetClimateForecastsByRegionQuery): Task<IEnumerable<ClimateForecast>>
+          }
+          class "FieldInspectionQueryService" as FieldInspectionQueryService <<service>> {
+            +Handle(q: GetFieldInspectionByIdQuery): Task<FieldInspection?>
+            +Handle(q: GetFieldInspectionsByPlotIdQuery): Task<IEnumerable<FieldInspection>>
+          }
+          class "PestReportQueryService" as PestReportQueryService <<service>> {
+            +Handle(q: GetPestReportByIdQuery): Task<PestReport?>
+            +Handle(q: GetPestReportsByPlotIdQuery): Task<IEnumerable<PestReport>>
+          }
+          class "RegionalBulletinQueryService" as RegionalBulletinQueryService <<service>> {
+            +Handle(q: GetRegionalBulletinByIdQuery): Task<RegionalBulletin?>
+            +Handle(q: GetRegionalBulletinsByRegionQuery): Task<IEnumerable<RegionalBulletin>>
+          }
+          class "SatelliteObservationQueryService" as SatelliteObservationQueryService <<service>> {
+            +Handle(q: GetSatelliteObservationByIdQuery): Task<SatelliteObservation?>
+            +Handle(q: GetSatelliteObservationsByPlotIdQuery): Task<IEnumerable<SatelliteObservation>>
+          }
+          class "TechnicalPrescriptionQueryService" as TechnicalPrescriptionQueryService <<service>> {
+            +Handle(q: GetTechnicalPrescriptionByIdQuery): Task<TechnicalPrescription?>
+            +Handle(q: GetTechnicalPrescriptionsByPlotIdQuery): Task<IEnumerable<TechnicalPrescription>>
+          }
+        }
+      }
+      package "QueryServices" as P11 {
+        interface "IAgroclimaticAlertQueryService" as IAgroclimaticAlertQueryService <<port>> {
+          +Handle(q: GetAgroclimaticAlertByIdQuery): Task<AgroclimaticAlert?>
+          +Handle(q: GetAgroclimaticAlertsByRegionQuery): Task<IEnumerable<AgroclimaticAlert>>
+        }
+        interface "IClimateForecastQueryService" as IClimateForecastQueryService <<port>> {
+          +Handle(q: GetClimateForecastByIdQuery): Task<ClimateForecast?>
+          +Handle(q: GetClimateForecastsByRegionQuery): Task<IEnumerable<ClimateForecast>>
+        }
+        interface "IFieldInspectionQueryService" as IFieldInspectionQueryService <<port>> {
+          +Handle(q: GetFieldInspectionByIdQuery): Task<FieldInspection?>
+          +Handle(q: GetFieldInspectionsByPlotIdQuery): Task<IEnumerable<FieldInspection>>
+        }
+        interface "IPestReportQueryService" as IPestReportQueryService <<port>> {
+          +Handle(q: GetPestReportByIdQuery): Task<PestReport?>
+          +Handle(q: GetPestReportsByPlotIdQuery): Task<IEnumerable<PestReport>>
+        }
+        interface "IRegionalBulletinQueryService" as IRegionalBulletinQueryService <<port>> {
+          +Handle(q: GetRegionalBulletinByIdQuery): Task<RegionalBulletin?>
+          +Handle(q: GetRegionalBulletinsByRegionQuery): Task<IEnumerable<RegionalBulletin>>
+        }
+        interface "ISatelliteObservationQueryService" as ISatelliteObservationQueryService <<port>> {
+          +Handle(q: GetSatelliteObservationByIdQuery): Task<SatelliteObservation?>
+          +Handle(q: GetSatelliteObservationsByPlotIdQuery): Task<IEnumerable<SatelliteObservation>>
+        }
+        interface "ITechnicalPrescriptionQueryService" as ITechnicalPrescriptionQueryService <<port>> {
+          +Handle(q: GetTechnicalPrescriptionByIdQuery): Task<TechnicalPrescription?>
+          +Handle(q: GetTechnicalPrescriptionsByPlotIdQuery): Task<IEnumerable<TechnicalPrescription>>
+        }
+      }
+    }
+    package "Domain" as P12 {
+      package "Model" as P13 {
+        enum "CropError" as CropError <<class>> {
+          PestReportNotFound
+          FieldInspectionNotFound
+          TechnicalPrescriptionNotFound
+          FieldPlotNotFound
+          SatelliteObservationNotFound
+          ClimateForecastNotFound
+          ReportMustBePending
+          ReportMustBeInspected
+          DuplicateInspection
+          DuplicatePrescription
+          InspectionCannotComplete
+          PrescriptionAlreadyApplied
+          InvalidData
+          MonitoringPolygonRequired
+          MonitoringPolygonChanged
+          ProviderUnavailable
+          InternalServerError
+          ConcurrentChange
+        }
+        package "aggregates" as P14 {
+          class "AgroclimaticAlert" as AgroclimaticAlert <<aggregate>> {
+            +Id: long
+            +Title: string
+            +Description: string
+            +Severity: string
+            +Region: string
+            +IssuedAt: DateTimeOffset
+            +Source: string
+          }
+          class "ClimateForecast" as ClimateForecast <<aggregate>> {
+            +Id: long
+            +Region: string
+            +TemperatureCelsius: double
+            +RainChance: double
+            +ForecastDate: DateTimeOffset
+            +Source: string
+          }
+          class "FieldInspection" as FieldInspection <<aggregate>> {
+            +Id: long
+            +PestReportId: long
+            +PlotId: long
+            +AgronomistId: long
+            +ScheduledAt: DateTimeOffset
+            +Status: string
+            +Findings: string?
+            +CompletedAt: DateTimeOffset?
+            +Complete(findings: string, now: DateTimeOffset): void
+          }
+          class "PestReport" as PestReport <<aggregate>> {
+            +Id: long
+            +PlotId: long
+            +ReporterId: long
+            +Description: string
+            +Severity: string
+            +Status: string
+            +OnRecorded(): void
+            +MarkInspected(): void
+            +Resolve(): void
+          }
+          class "RegionalBulletin" as RegionalBulletin <<aggregate>> {
+            +Id: long
+            +AgronomistId: long
+            +Region: string
+            +Title: string
+            +Content: string?
+            +PublishedAt: DateTimeOffset
+          }
+          class "SatelliteObservation" as SatelliteObservation <<aggregate>> {
+            +ImportKey: string?
+            +Id: long
+            +PlotId: long
+            +CapturedAt: DateTimeOffset
+            +Source: string
+            +NdviMean: double?
+            +NdwiMean: double?
+            +CloudCoveragePercent: double
+            +SurfaceTempKelvin: double?
+            +MarkImported(key: string): void
+          }
+          class "TechnicalPrescription" as TechnicalPrescription <<aggregate>> {
+            +Id: long
+            +PestReportId: long
+            +PlotId: long
+            +AgronomistId: long
+            +Product: string
+            +Dosage: string
+            +Instructions: string
+            +ApplicationDate: DateOnly
+            +Status: string
+            +AppliedAt: DateTimeOffset?
+            +RegisterApplication(now: DateTimeOffset): void
+          }
+        }
+        package "Commands" as P15 {
+          class "CompleteFieldInspectionCommand" as CompleteFieldInspectionCommand <<command>> {
+            +Id: long
+            +Findings: string
+          }
+          class "DeletePestReportCommand" as DeletePestReportCommand <<command>> {
+            +Id: long
+          }
+          class "ImportClimateForecastCommand" as ImportClimateForecastCommand <<command>> {
+            +PlotId: long
+            +UserId: long
+          }
+          class "ImportSatelliteObservationCommand" as ImportSatelliteObservationCommand <<command>> {
+            +PlotId: long
+            +UserId: long
+            +Start: DateTimeOffset
+            +End: DateTimeOffset
+          }
+          class "IssueAgroclimaticAlertCommand" as IssueAgroclimaticAlertCommand <<command>> {
+            +Title: string
+            +Description: string
+            +Severity: string
+            +Region: string
+            +IssuedAt: DateTimeOffset
+            +Source: string
+          }
+          class "IssueTechnicalPrescriptionCommand" as IssueTechnicalPrescriptionCommand <<command>> {
+            +PestReportId: long
+            +AgronomistId: long
+            +Product: string
+            +Dosage: string
+            +Instructions: string
+            +ApplicationDate: DateOnly
+          }
+          class "MarkPestReportAsInspectedCommand" as MarkPestReportAsInspectedCommand <<command>> {
+            +Id: long
+          }
+          class "PublishRegionalBulletinCommand" as PublishRegionalBulletinCommand <<command>> {
+            +AgronomistId: long
+            +Region: string
+            +Title: string
+            +Content: string?
+          }
+          class "RecordClimateForecastCommand" as RecordClimateForecastCommand <<command>> {
+            +Region: string
+            +TemperatureCelsius: double
+            +RainChance: double
+            +ForecastDate: DateTimeOffset
+            +Source: string
+          }
+          class "RecordPestReportCommand" as RecordPestReportCommand <<command>> {
+            +PlotId: long
+            +ReporterId: long
+            +Description: string
+            +Severity: string
+          }
+          class "RecordSatelliteObservationCommand" as RecordSatelliteObservationCommand <<command>> {
+            +PlotId: long
+            +CapturedAt: DateTimeOffset
+            +Source: string
+            +NdviMean: double?
+            +NdwiMean: double?
+            +CloudCoveragePercent: double
+            +SurfaceTempKelvin: double?
+          }
+          class "RegisterTechnicalPrescriptionApplicationCommand" as RegisterTechnicalPrescriptionApplicationCommand <<command>> {
+            +Id: long
+          }
+          class "RequestSatelliteObservationImportCommand" as RequestSatelliteObservationImportCommand <<command>> {
+            +PlotId: long
+            +UserId: long
+          }
+          class "ResolvePestReportCommand" as ResolvePestReportCommand <<command>> {
+            +Id: long
+          }
+          class "ScheduleFieldInspectionCommand" as ScheduleFieldInspectionCommand <<command>> {
+            +PestReportId: long
+            +AgronomistId: long
+            +ScheduledAt: DateTimeOffset
+          }
+        }
+        package "Errors" as P16 {
+          class "CropErrors" as CropErrors <<class>> {
+            +{static} For(e: CropError): Error
+          }
+        }
+        package "Events" as P17 {
+          class "AgroclimaticAlertIssuedEvent" as AgroclimaticAlertIssuedEvent <<domain event>> {
+            +Title: string
+            +Description: string
+            +Severity: string
+            +Region: string
+            +IssuedAt: DateTimeOffset
+            +Source: string
+          }
+          class "ClimateForecastRecordedEvent" as ClimateForecastRecordedEvent <<domain event>> {
+            +Region: string
+            +TemperatureCelsius: double
+            +RainChance: Percentage
+            +ForecastDate: DateTimeOffset
+            +ForecastSource: string
+          }
+          class "FieldInspectionCompletedEvent" as FieldInspectionCompletedEvent <<domain event>> {
+            +FieldInspectionId: long
+            +PestReportId: long
+            +PlotId: long
+            +CompletedAt: DateTimeOffset
+          }
+          class "PestReportRecordedEvent" as PestReportRecordedEvent <<domain event>> {
+            +PestReportId: long
+            +PlotId: long
+            +ReporterId: long
+          }
+          class "SatelliteObservationRecordedEvent" as SatelliteObservationRecordedEvent <<domain event>> {
+            +PlotId: long
+            +CapturedAt: DateTimeOffset
+            +ObservationSource: string
+            +NdviMean: NdviIndex?
+            +NdwiMean: NdwiIndex?
+            +CloudCoveragePercent: Percentage
+            +SurfaceTempKelvin: double?
+          }
+        }
+        package "Queries" as P18 {
+          class "GetAgroclimaticAlertByIdQuery" as GetAgroclimaticAlertByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetAgroclimaticAlertsByRegionQuery" as GetAgroclimaticAlertsByRegionQuery <<query>> {
+            +Region: string
+          }
+          class "GetClimateForecastByIdQuery" as GetClimateForecastByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetClimateForecastsByRegionQuery" as GetClimateForecastsByRegionQuery <<query>> {
+            +Region: string
+          }
+          class "GetFieldInspectionByIdQuery" as GetFieldInspectionByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetFieldInspectionsByPlotIdQuery" as GetFieldInspectionsByPlotIdQuery <<query>> {
+            +PlotId: long
+          }
+          class "GetPestReportByIdQuery" as GetPestReportByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetPestReportsByPlotIdQuery" as GetPestReportsByPlotIdQuery <<query>> {
+            +PlotId: long
+          }
+          class "GetRegionalBulletinByIdQuery" as GetRegionalBulletinByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetRegionalBulletinsByRegionQuery" as GetRegionalBulletinsByRegionQuery <<query>> {
+            +Region: string
+          }
+          class "GetSatelliteObservationByIdQuery" as GetSatelliteObservationByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetSatelliteObservationsByPlotIdQuery" as GetSatelliteObservationsByPlotIdQuery <<query>> {
+            +PlotId: long
+          }
+          class "GetTechnicalPrescriptionByIdQuery" as GetTechnicalPrescriptionByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetTechnicalPrescriptionsByPlotIdQuery" as GetTechnicalPrescriptionsByPlotIdQuery <<query>> {
+            +PlotId: long
+          }
+        }
+        package "ValueObjects" as P19 {
+          enum "AgroclimaticAlertSeverity" as AgroclimaticAlertSeverity <<enum>> {
+            LOW
+            MEDIUM
+            HIGH
+            CRITICAL
+          }
+          class "NdviIndex" as NdviIndex <<value object>> {
+            +Value: double
+          }
+          class "NdwiIndex" as NdwiIndex <<value object>> {
+            +Value: double
+          }
+          class "Percentage" as Percentage <<value object>> {
+            +Value: double
+          }
+          enum "PestReportSeverity" as PestReportSeverity <<enum>> {
+            LOW
+            MEDIUM
+            HIGH
+            SEVERE
+          }
+        }
+      }
+      package "Repositories" as P20 {
+        interface "IAgroclimaticAlertRepository" as IAgroclimaticAlertRepository <<repository port>> {
+          +FindByRegion(region: string): Task<IEnumerable<AgroclimaticAlert>>
+        }
+        interface "IClimateForecastRepository" as IClimateForecastRepository <<repository port>> {
+          +FindByRegion(region: string): Task<IEnumerable<ClimateForecast>>
+        }
+        interface "IFieldInspectionRepository" as IFieldInspectionRepository <<repository port>> {
+          +FindByPlotId(plotId: long): Task<IEnumerable<FieldInspection>>
+          +ExistsForReport(reportId: long): Task<bool>
+        }
+        interface "IPestReportRepository" as IPestReportRepository <<repository port>> {
+          +FindByPlotId(plotId: long): Task<IEnumerable<PestReport>>
+        }
+        interface "IRegionalBulletinRepository" as IRegionalBulletinRepository <<repository port>> {
+          +FindByRegion(region: string): Task<IEnumerable<RegionalBulletin>>
+        }
+        interface "ISatelliteObservationRepository" as ISatelliteObservationRepository <<repository port>> {
+          +FindByPlotId(plotId: long): Task<IEnumerable<SatelliteObservation>>
+          +FindCapture(plotId: long, capturedAt: DateTimeOffset, source: string): Task<SatelliteObservation?>
+          +FindImportKey(key: string): Task<SatelliteObservation?>
+          +DiscardPending(observation: SatelliteObservation): void
+        }
+        interface "ITechnicalPrescriptionRepository" as ITechnicalPrescriptionRepository <<repository port>> {
+          +FindByPlotId(plotId: long): Task<IEnumerable<TechnicalPrescription>>
+          +ExistsForReport(reportId: long): Task<bool>
+        }
+      }
+    }
+    package "Infrastructure" as P21 {
+      package "Background" as P22 {
+        class "SatelliteImportQueue" as SatelliteImportQueue <<class>> {
+          +Enqueue(job: SatelliteImportJob): void
+          +ReadAll(): IAsyncEnumerable<SatelliteImportJob>
+        }
+        class "SatelliteImportWorker" as SatelliteImportWorker <<class>> {
+          #ExecuteAsync(): Task
+        }
+      }
+      package "Monitoring" as P23 {
+        package "AgroMonitoring" as P24 {
+          package "Services" as P25 {
+            class "AgroMonitoringSatelliteImagery" as AgroMonitoringSatelliteImagery <<service>> {
+              +FindLatestAsync(polygonId: string, start: long, end: long): Task<SatelliteMeasurement?>
+            }
+            class "AgroMonitoringWeatherForecast" as AgroMonitoringWeatherForecast <<service>> {
+              +FindForecast(polygonId: string): Task<IReadOnlyList<ForecastPoint>>
+            }
+          }
+        }
+      }
+      package "Persistence" as P26 {
+        package "EntityFrameworkCore" as P27 {
+          package "Configuration" as P28 {
+            package "Extensions" as P29 {
+              class "ModelBuilderExtensions" as ModelBuilderExtensions <<class>> {
+                +{static} ApplyCropConfiguration(modelBuilder: ModelBuilder): void
+              }
+            }
+          }
+          package "Repositories" as P30 {
+            class "AgroclimaticAlertRepository" as AgroclimaticAlertRepository <<EF Core repository>> {
+              +FindByRegion(region: string): Task<IEnumerable<AgroclimaticAlert>>
+            }
+            class "ClimateForecastRepository" as ClimateForecastRepository <<EF Core repository>> {
+              +FindByRegion(region: string): Task<IEnumerable<ClimateForecast>>
+            }
+            class "FieldInspectionRepository" as FieldInspectionRepository <<EF Core repository>> {
+              +FindByPlotId(plotId: long): Task<IEnumerable<FieldInspection>>
+              +ExistsForReport(reportId: long): Task<bool>
+            }
+            class "PestReportRepository" as PestReportRepository <<EF Core repository>> {
+              +FindByPlotId(plotId: long): Task<IEnumerable<PestReport>>
+            }
+            class "RegionalBulletinRepository" as RegionalBulletinRepository <<EF Core repository>> {
+              +FindByRegion(region: string): Task<IEnumerable<RegionalBulletin>>
+            }
+            class "SatelliteObservationRepository" as SatelliteObservationRepository <<EF Core repository>> {
+              +FindByPlotId(plotId: long): Task<IEnumerable<SatelliteObservation>>
+              +FindCapture(plotId: long, capturedAt: DateTimeOffset, source: string): Task<SatelliteObservation?>
+              +FindImportKey(key: string): Task<SatelliteObservation?>
+              +DiscardPending(observation: SatelliteObservation): void
+            }
+            class "TechnicalPrescriptionRepository" as TechnicalPrescriptionRepository <<EF Core repository>> {
+              +FindByPlotId(plotId: long): Task<IEnumerable<TechnicalPrescription>>
+              +ExistsForReport(reportId: long): Task<bool>
+            }
+          }
+        }
+      }
+    }
+    package "Interfaces" as P31 {
+      package "Rest" as P32 {
+        class "AgroclimaticAlertsController" as AgroclimaticAlertsController <<controller>> {
+          +List(region: string): Task<IActionResult>
+        }
+        class "ClimateForecastImportsController" as ClimateForecastImportsController <<controller>> {
+          +Import(r: ImportClimateForecastResource): Task<IActionResult>
+        }
+        class "ClimateForecastsController" as ClimateForecastsController <<controller>> {
+          +List(region: string): Task<IActionResult>
+        }
+        class "FieldInspectionCompletionsController" as FieldInspectionCompletionsController <<controller>> {
+          +Complete(fieldInspectionId: long, r: CompleteFieldInspectionResource): Task<IActionResult>
+        }
+        class "FieldInspectionsController" as FieldInspectionsController <<controller>> {
+          +Create(r: ScheduleFieldInspectionResource): Task<IActionResult>
+          +Get(fieldInspectionId: long): Task<IActionResult>
+          +List(plotId: long): Task<IActionResult>
+        }
+        class "PestReportsController" as PestReportsController <<controller>> {
+          +Create(r: RecordPestReportResource): Task<IActionResult>
+          +Get(pestReportId: long): Task<IActionResult>
+          +List(plotId: long): Task<IActionResult>
+          +Delete(pestReportId: long): Task<IActionResult>
+        }
+        class "RegionalBulletinsController" as RegionalBulletinsController <<controller>> {
+          +Create(r: PublishRegionalBulletinResource): Task<IActionResult>
+          +List(region: string): Task<IActionResult>
+        }
+        class "SatelliteObservationImportsController" as SatelliteObservationImportsController <<controller>> {
+          +Import(r: ImportSatelliteObservationResource): Task<IActionResult>
+          +Latest(r: RequestSatelliteObservationImportResource): Task<IActionResult>
+        }
+        class "SatelliteObservationsController" as SatelliteObservationsController <<controller>> {
+          +List(plotId: long): Task<IActionResult>
+        }
+        class "TechnicalPrescriptionApplicationsController" as TechnicalPrescriptionApplicationsController <<controller>> {
+          +Apply(technicalPrescriptionId: long): Task<IActionResult>
+        }
+        class "TechnicalPrescriptionsController" as TechnicalPrescriptionsController <<controller>> {
+          +Create(r: IssueTechnicalPrescriptionResource): Task<IActionResult>
+          +Get(technicalPrescriptionId: long): Task<IActionResult>
+          +List(plotId: long): Task<IActionResult>
+        }
+        package "Resources" as P33 {
+          class "AgroclimaticAlertResource" as AgroclimaticAlertResource <<resource>> {
+            +Id: long
+            +Title: string
+            +Description: string
+            +Severity: string
+            +Region: string
+            +IssuedAt: DateTimeOffset
+            +Source: string
+          }
+          class "ClimateForecastResource" as ClimateForecastResource <<resource>> {
+            +Id: long
+            +Region: string
+            +TemperatureCelsius: double
+            +RainChance: double
+            +ForecastDate: DateTimeOffset
+            +Source: string
+          }
+          class "CompleteFieldInspectionResource" as CompleteFieldInspectionResource <<resource>> {
+            +Findings: string
+          }
+          class "DeletionResponse" as DeletionResponse <<resource>> {
+            +Message: string
+          }
+          class "FieldInspectionResource" as FieldInspectionResource <<resource>> {
+            +Id: long
+            +PestReportId: long
+            +PlotId: long
+            +AgronomistId: long
+            +ScheduledAt: DateTimeOffset
+            +Status: string
+            +Findings: string?
+            +CompletedAt: DateTimeOffset?
+          }
+          class "ImportClimateForecastResource" as ImportClimateForecastResource <<resource>> {
+            +PlotId: long
+          }
+          class "ImportSatelliteObservationResource" as ImportSatelliteObservationResource <<resource>> {
+            +PlotId: long
+            +Start: DateTimeOffset?
+            +End: DateTimeOffset?
+          }
+          class "IssueTechnicalPrescriptionResource" as IssueTechnicalPrescriptionResource <<resource>> {
+            +PestReportId: long
+            +AgronomistId: long
+            +Product: string
+            +Dosage: string
+            +Instructions: string
+            +ApplicationDate: DateOnly?
+          }
+          class "PestReportResource" as PestReportResource <<resource>> {
+            +Id: long
+            +PlotId: long
+            +ReporterId: long
+            +Description: string
+            +Severity: string
+            +Status: string
+          }
+          class "PublishRegionalBulletinResource" as PublishRegionalBulletinResource <<resource>> {
+            +AgronomistId: long
+            +Region: string
+            +Title: string
+            +Content: string?
+          }
+          class "RecordPestReportResource" as RecordPestReportResource <<resource>> {
+            +PlotId: long
+            +ReporterId: long
+            +Description: string
+            +Severity: string
+          }
+          class "RegionalBulletinResource" as RegionalBulletinResource <<resource>> {
+            +Id: long
+            +AgronomistId: long
+            +Region: string
+            +Title: string
+            +Content: string?
+            +PublishedAt: DateTimeOffset
+          }
+          class "RequestSatelliteObservationImportResource" as RequestSatelliteObservationImportResource <<resource>> {
+            +PlotId: long
+          }
+          class "SatelliteObservationResource" as SatelliteObservationResource <<resource>> {
+            +Id: long
+            +PlotId: long
+            +CapturedAt: DateTimeOffset
+            +Source: string
+            +NdviMean: double?
+            +NdwiMean: double?
+            +CloudCoveragePercent: double
+            +SurfaceTempKelvin: double?
+          }
+          class "ScheduleFieldInspectionResource" as ScheduleFieldInspectionResource <<resource>> {
+            +PestReportId: long
+            +AgronomistId: long
+            +ScheduledAt: DateTimeOffset?
+          }
+          class "TechnicalPrescriptionResource" as TechnicalPrescriptionResource <<resource>> {
+            +Id: long
+            +PestReportId: long
+            +PlotId: long
+            +AgronomistId: long
+            +Product: string
+            +Dosage: string
+            +Instructions: string
+            +ApplicationDate: DateOnly
+            +Status: string
+            +AppliedAt: DateTimeOffset?
+          }
+        }
+        package "Transform" as P34 {
+          class "AgroclimaticAlertResourceFromEntityAssembler" as AgroclimaticAlertResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(e: AgroclimaticAlert): AgroclimaticAlertResource
+          }
+          class "ClimateForecastResourceFromEntityAssembler" as ClimateForecastResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(e: ClimateForecast): ClimateForecastResource
+          }
+          class "CompleteFieldInspectionCommandFromResourceAssembler" as CompleteFieldInspectionCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(id: long, r: CompleteFieldInspectionResource): CompleteFieldInspectionCommand
+          }
+          class "CropActionResultAssembler" as CropActionResultAssembler <<assembler>> {
+            +{static} Error(c: ControllerBase, e: CropError, factory: ProblemDetailsFactory): IActionResult
+            +{static} ToActionResultFromResult(c: ControllerBase, r: Result<T>, factory: ProblemDetailsFactory, success: Func<T,IActionResult>): IActionResult
+          }
+          class "FieldInspectionResourceFromEntityAssembler" as FieldInspectionResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(e: FieldInspection): FieldInspectionResource
+          }
+          class "ImportClimateForecastCommandFromResourceAssembler" as ImportClimateForecastCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(userId: long, r: ImportClimateForecastResource): ImportClimateForecastCommand
+          }
+          class "ImportSatelliteObservationCommandFromResourceAssembler" as ImportSatelliteObservationCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(userId: long, r: ImportSatelliteObservationResource): ImportSatelliteObservationCommand
+          }
+          class "IssueTechnicalPrescriptionCommandFromResourceAssembler" as IssueTechnicalPrescriptionCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(r: IssueTechnicalPrescriptionResource): IssueTechnicalPrescriptionCommand
+          }
+          class "PestReportResourceFromEntityAssembler" as PestReportResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(e: PestReport): PestReportResource
+          }
+          class "PublishRegionalBulletinCommandFromResourceAssembler" as PublishRegionalBulletinCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(r: PublishRegionalBulletinResource): PublishRegionalBulletinCommand
+          }
+          class "RecordPestReportCommandFromResourceAssembler" as RecordPestReportCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(r: RecordPestReportResource): RecordPestReportCommand
+          }
+          class "RegionalBulletinResourceFromEntityAssembler" as RegionalBulletinResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(e: RegionalBulletin): RegionalBulletinResource
+          }
+          class "RequestSatelliteObservationImportCommandFromResourceAssembler" as RequestSatelliteObservationImportCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(userId: long, r: RequestSatelliteObservationImportResource): RequestSatelliteObservationImportCommand
+          }
+          class "SatelliteObservationResourceFromEntityAssembler" as SatelliteObservationResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(e: SatelliteObservation): SatelliteObservationResource
+          }
+          class "ScheduleFieldInspectionCommandFromResourceAssembler" as ScheduleFieldInspectionCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(r: ScheduleFieldInspectionResource): ScheduleFieldInspectionCommand
+          }
+          class "TechnicalPrescriptionResourceFromEntityAssembler" as TechnicalPrescriptionResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(e: TechnicalPrescription): TechnicalPrescriptionResource
+          }
+        }
+      }
+    }
+  }
+}
+package "Referenced elements" as Refs {
+package "Shared/Domain/Model/Aggregates/Internal" as P35 {
+  abstract class "AggregateRoot" as AggregateRoot <<abstract class>>
+}
+package "Shared/Domain/Repositories" as P36 {
+  interface "IBaseRepository<T>" as IBaseRepository <<repository port>>
+  interface "IUnitOfWork" as IUnitOfWork <<unit of work>>
+}
+package "Shared/Domain/Model/Events" as P37 {
+  interface "IEvent" as IEvent <<event contract>>
+}
+package "Shared/Application/Internal/OutboundServices" as P38 {
+  interface "IEmailSender" as IEmailSender <<email port>>
+  interface "IAfterCommitActions" as IAfterCommitActions <<after commit port>>
+}
+package "Shared/Application/Model" as P39 {
+  class "Result<T>" as Result <<result>>
+}
+package "Shared/Domain/Model/Errors" as P40 {
+  class "Error" as Error <<error>>
+}
+package "Shared/Interfaces/Rest/ProblemDetails" as P41 {
+  class "ProblemDetailsFactory" as ProblemDetailsFactory <<HTTP error factory>>
+}
+package "Shared/Infrastructure/Persistence/EntityFrameworkCore/Repositories" as P42 {
+  class "BaseRepository<T>" as BaseRepository <<EF Core base>>
+}
+package "Shared/Infrastructure/Persistence/EntityFrameworkCore/Configuration" as P43 {
+  class "AppDbContext" as AppDbContext <<DbContext>>
+}
+package "Farming/Interfaces/Acl" as P44 {
+  interface "IFieldPlotFacade" as IFieldPlotFacade <<ACL facade>>
+}
+package "Iam/Interfaces/Acl" as P45 {
+  interface "IIamContextFacade" as IIamContextFacade <<ACL facade>>
+}
+package "Farming/Domain/Model/Events" as P46 {
+  class "FieldPlotPolygonLinkedEvent" as FieldPlotPolygonLinkedEvent <<domain event>>
+}
+package "ASP.NET Core" as P47 {
+  class "ControllerBase" as ControllerBase <<framework>>
+}
+package "Microsoft.Extensions.Hosting" as P48 {
+  abstract class "BackgroundService" as BackgroundService <<framework>>
+}
+package "System.Net.Http" as P49 {
+  class "HttpClient" as HttpClient <<framework>>
+}
+}
+IAgroclimaticAlertCommandService ..> IssueAgroclimaticAlertCommand : handles
+IClimateForecastCommandService ..> RecordClimateForecastCommand : handles
+IClimateForecastCommandService ..> ImportClimateForecastCommand : handles
+IFieldInspectionCommandService ..> ScheduleFieldInspectionCommand : handles
+IFieldInspectionCommandService ..> CompleteFieldInspectionCommand : handles
+IPestReportCommandService ..> RecordPestReportCommand : handles
+IPestReportCommandService ..> DeletePestReportCommand : handles
+IPestReportCommandService ..> MarkPestReportAsInspectedCommand : handles
+IPestReportCommandService ..> ResolvePestReportCommand : handles
+IRegionalBulletinCommandService ..> PublishRegionalBulletinCommand : handles
+ISatelliteObservationCommandService ..> RecordSatelliteObservationCommand : handles
+ISatelliteObservationCommandService ..> ImportSatelliteObservationCommand : handles
+ISatelliteObservationCommandService ..> RequestSatelliteObservationImportCommand : handles
+ITechnicalPrescriptionCommandService ..> IssueTechnicalPrescriptionCommand : handles
+ITechnicalPrescriptionCommandService ..> RegisterTechnicalPrescriptionApplicationCommand : handles
+SatelliteImportJobProcessor --> IExternalFarmingService : depends on
+SatelliteImportJobProcessor --> ISatelliteObservationCommandService : depends on
+AgroclimaticAlertCommandService --> IAgroclimaticAlertRepository : depends on
+AgroclimaticAlertCommandService --> IUnitOfWork : depends on
+AgroclimaticAlertCommandService ..|> IAgroclimaticAlertCommandService : implements
+AgroclimaticAlertCommandService ..> IssueAgroclimaticAlertCommand : handles
+AgroclimaticAlertCommandService --> AgroclimaticAlert : changes
+AgroclimaticAlertCommandService --> CropResults : returns failures with
+AgroclimaticAlertCommandService ..> Result : returns
+ClimateForecastCommandService --> IClimateForecastRepository : depends on
+ClimateForecastCommandService --> IAgroclimaticAlertCommandService : depends on
+ClimateForecastCommandService --> IExternalFarmingService : depends on
+ClimateForecastCommandService --> IWeatherForecasting : depends on
+ClimateForecastCommandService --> IUnitOfWork : depends on
+ClimateForecastCommandService ..|> IClimateForecastCommandService : implements
+ClimateForecastCommandService ..> RecordClimateForecastCommand : handles
+ClimateForecastCommandService ..> ImportClimateForecastCommand : handles
+ClimateForecastCommandService --> ClimateForecast : changes
+ClimateForecastCommandService --> CropResults : returns failures with
+ClimateForecastCommandService ..> Result : returns
+FieldInspectionCommandService --> IFieldInspectionRepository : depends on
+FieldInspectionCommandService --> IPestReportRepository : depends on
+FieldInspectionCommandService --> IUnitOfWork : depends on
+FieldInspectionCommandService ..|> IFieldInspectionCommandService : implements
+FieldInspectionCommandService ..> ScheduleFieldInspectionCommand : handles
+FieldInspectionCommandService ..> CompleteFieldInspectionCommand : handles
+FieldInspectionCommandService --> FieldInspection : changes
+FieldInspectionCommandService --> CropResults : returns failures with
+FieldInspectionCommandService ..> Result : returns
+PestReportCommandService --> IPestReportRepository : depends on
+PestReportCommandService --> IUnitOfWork : depends on
+PestReportCommandService ..|> IPestReportCommandService : implements
+PestReportCommandService ..> RecordPestReportCommand : handles
+PestReportCommandService ..> DeletePestReportCommand : handles
+PestReportCommandService ..> MarkPestReportAsInspectedCommand : handles
+PestReportCommandService ..> ResolvePestReportCommand : handles
+PestReportCommandService --> PestReport : changes
+PestReportCommandService --> CropResults : returns failures with
+PestReportCommandService ..> Result : returns
+RegionalBulletinCommandService --> IRegionalBulletinRepository : depends on
+RegionalBulletinCommandService --> IUnitOfWork : depends on
+RegionalBulletinCommandService ..|> IRegionalBulletinCommandService : implements
+RegionalBulletinCommandService ..> PublishRegionalBulletinCommand : handles
+RegionalBulletinCommandService --> RegionalBulletin : changes
+RegionalBulletinCommandService --> CropResults : returns failures with
+RegionalBulletinCommandService ..> Result : returns
+SatelliteObservationCommandService --> ISatelliteObservationRepository : depends on
+SatelliteObservationCommandService --> IExternalFarmingService : depends on
+SatelliteObservationCommandService --> ISatelliteImagery : depends on
+SatelliteObservationCommandService --> IUnitOfWork : depends on
+SatelliteObservationCommandService ..|> ISatelliteObservationCommandService : implements
+SatelliteObservationCommandService ..> RecordSatelliteObservationCommand : handles
+SatelliteObservationCommandService ..> ImportSatelliteObservationCommand : handles
+SatelliteObservationCommandService ..> RequestSatelliteObservationImportCommand : handles
+SatelliteObservationCommandService --> SatelliteObservation : changes
+SatelliteObservationCommandService --> CropResults : returns failures with
+SatelliteObservationCommandService ..> Result : returns
+TechnicalPrescriptionCommandService --> ITechnicalPrescriptionRepository : depends on
+TechnicalPrescriptionCommandService --> IPestReportRepository : depends on
+TechnicalPrescriptionCommandService --> IUnitOfWork : depends on
+TechnicalPrescriptionCommandService ..|> ITechnicalPrescriptionCommandService : implements
+TechnicalPrescriptionCommandService ..> IssueTechnicalPrescriptionCommand : handles
+TechnicalPrescriptionCommandService ..> RegisterTechnicalPrescriptionApplicationCommand : handles
+TechnicalPrescriptionCommandService --> TechnicalPrescription : changes
+TechnicalPrescriptionCommandService --> CropResults : returns failures with
+TechnicalPrescriptionCommandService ..> Result : returns
+AgroclimaticAlertIssuedEventHandler --> IExternalFarmingService : depends on
+AgroclimaticAlertIssuedEventHandler --> IExternalIamService : depends on
+AgroclimaticAlertIssuedEventHandler --> IEmailSender : depends on
+AgroclimaticAlertIssuedEventHandler --> IAfterCommitActions : depends on
+AgroclimaticAlertIssuedEventHandler ..> AgroclimaticAlertIssuedEvent : handles
+ClimateForecastRecordedEventHandler ..> ClimateForecastRecordedEvent : handles
+FieldInspectionCompletedEventHandler --> IPestReportRepository : depends on
+FieldInspectionCompletedEventHandler ..> FieldInspectionCompletedEvent : handles
+FieldPlotPolygonLinkedEventHandler --> ISatelliteImportQueue : depends on
+FieldPlotPolygonLinkedEventHandler --> IAfterCommitActions : depends on
+FieldPlotPolygonLinkedEventHandler ..> FieldPlotPolygonLinkedEvent : handles
+PestReportRecordedEventHandler ..> PestReportRecordedEvent : handles
+SatelliteObservationRecordedEventHandler ..> SatelliteObservationRecordedEvent : handles
+ExternalFarmingService --> IFieldPlotFacade : depends on
+ExternalFarmingService ..|> IExternalFarmingService : implements
+ExternalIamService --> IIamContextFacade : depends on
+ExternalIamService ..|> IExternalIamService : implements
+ISatelliteImagery ..> SatelliteMeasurement : returns
+ISatelliteImportQueue ..> SatelliteImportJob : returns
+IWeatherForecasting ..> ForecastPoint : returns
+AgroclimaticAlertQueryService --> IAgroclimaticAlertRepository : depends on
+AgroclimaticAlertQueryService ..|> IAgroclimaticAlertQueryService : implements
+AgroclimaticAlertQueryService ..> GetAgroclimaticAlertByIdQuery : handles
+AgroclimaticAlertQueryService ..> GetAgroclimaticAlertsByRegionQuery : handles
+AgroclimaticAlertQueryService --> AgroclimaticAlert : reads
+ClimateForecastQueryService --> IClimateForecastRepository : depends on
+ClimateForecastQueryService ..|> IClimateForecastQueryService : implements
+ClimateForecastQueryService ..> GetClimateForecastByIdQuery : handles
+ClimateForecastQueryService ..> GetClimateForecastsByRegionQuery : handles
+ClimateForecastQueryService --> ClimateForecast : reads
+FieldInspectionQueryService --> IFieldInspectionRepository : depends on
+FieldInspectionQueryService ..|> IFieldInspectionQueryService : implements
+FieldInspectionQueryService ..> GetFieldInspectionByIdQuery : handles
+FieldInspectionQueryService ..> GetFieldInspectionsByPlotIdQuery : handles
+FieldInspectionQueryService --> FieldInspection : reads
+PestReportQueryService --> IPestReportRepository : depends on
+PestReportQueryService ..|> IPestReportQueryService : implements
+PestReportQueryService ..> GetPestReportByIdQuery : handles
+PestReportQueryService ..> GetPestReportsByPlotIdQuery : handles
+PestReportQueryService --> PestReport : reads
+RegionalBulletinQueryService --> IRegionalBulletinRepository : depends on
+RegionalBulletinQueryService ..|> IRegionalBulletinQueryService : implements
+RegionalBulletinQueryService ..> GetRegionalBulletinByIdQuery : handles
+RegionalBulletinQueryService ..> GetRegionalBulletinsByRegionQuery : handles
+RegionalBulletinQueryService --> RegionalBulletin : reads
+SatelliteObservationQueryService --> ISatelliteObservationRepository : depends on
+SatelliteObservationQueryService ..|> ISatelliteObservationQueryService : implements
+SatelliteObservationQueryService ..> GetSatelliteObservationByIdQuery : handles
+SatelliteObservationQueryService ..> GetSatelliteObservationsByPlotIdQuery : handles
+SatelliteObservationQueryService --> SatelliteObservation : reads
+TechnicalPrescriptionQueryService --> ITechnicalPrescriptionRepository : depends on
+TechnicalPrescriptionQueryService ..|> ITechnicalPrescriptionQueryService : implements
+TechnicalPrescriptionQueryService ..> GetTechnicalPrescriptionByIdQuery : handles
+TechnicalPrescriptionQueryService ..> GetTechnicalPrescriptionsByPlotIdQuery : handles
+TechnicalPrescriptionQueryService --> TechnicalPrescription : reads
+IAgroclimaticAlertQueryService ..> GetAgroclimaticAlertByIdQuery : handles
+IAgroclimaticAlertQueryService ..> GetAgroclimaticAlertsByRegionQuery : handles
+IClimateForecastQueryService ..> GetClimateForecastByIdQuery : handles
+IClimateForecastQueryService ..> GetClimateForecastsByRegionQuery : handles
+IFieldInspectionQueryService ..> GetFieldInspectionByIdQuery : handles
+IFieldInspectionQueryService ..> GetFieldInspectionsByPlotIdQuery : handles
+IPestReportQueryService ..> GetPestReportByIdQuery : handles
+IPestReportQueryService ..> GetPestReportsByPlotIdQuery : handles
+IRegionalBulletinQueryService ..> GetRegionalBulletinByIdQuery : handles
+IRegionalBulletinQueryService ..> GetRegionalBulletinsByRegionQuery : handles
+ISatelliteObservationQueryService ..> GetSatelliteObservationByIdQuery : handles
+ISatelliteObservationQueryService ..> GetSatelliteObservationsByPlotIdQuery : handles
+ITechnicalPrescriptionQueryService ..> GetTechnicalPrescriptionByIdQuery : handles
+ITechnicalPrescriptionQueryService ..> GetTechnicalPrescriptionsByPlotIdQuery : handles
+AgroclimaticAlert --|> AggregateRoot : extends
+AgroclimaticAlert ..> AgroclimaticAlertIssuedEvent : registers
+AgroclimaticAlert ..> AgroclimaticAlertSeverity : validates with
+ClimateForecast --|> AggregateRoot : extends
+ClimateForecast ..> ClimateForecastRecordedEvent : registers
+ClimateForecast ..> Percentage : validates with
+FieldInspection --|> AggregateRoot : extends
+FieldInspection ..> FieldInspectionCompletedEvent : registers
+PestReport --|> AggregateRoot : extends
+PestReport ..> PestReportRecordedEvent : registers
+PestReport ..> PestReportSeverity : validates with
+RegionalBulletin --|> AggregateRoot : extends
+SatelliteObservation --|> AggregateRoot : extends
+SatelliteObservation ..> SatelliteObservationRecordedEvent : registers
+SatelliteObservation ..> NdviIndex : validates with
+SatelliteObservation ..> NdwiIndex : validates with
+SatelliteObservation ..> Percentage : validates with
+TechnicalPrescription --|> AggregateRoot : extends
+CropErrors --> CropError : uses
+CropErrors --> Error : builds
+AgroclimaticAlertIssuedEvent ..|> IEvent : implements
+ClimateForecastRecordedEvent ..|> IEvent : implements
+ClimateForecastRecordedEvent *-- Percentage : contains
+FieldInspectionCompletedEvent ..|> IEvent : implements
+PestReportRecordedEvent ..|> IEvent : implements
+SatelliteObservationRecordedEvent ..|> IEvent : implements
+SatelliteObservationRecordedEvent *-- NdviIndex : contains
+SatelliteObservationRecordedEvent *-- NdwiIndex : contains
+SatelliteObservationRecordedEvent *-- Percentage : contains
+IAgroclimaticAlertRepository --|> IBaseRepository : extends
+IClimateForecastRepository --|> IBaseRepository : extends
+IFieldInspectionRepository --|> IBaseRepository : extends
+IPestReportRepository --|> IBaseRepository : extends
+IRegionalBulletinRepository --|> IBaseRepository : extends
+ISatelliteObservationRepository --|> IBaseRepository : extends
+ITechnicalPrescriptionRepository --|> IBaseRepository : extends
+SatelliteImportQueue ..|> ISatelliteImportQueue : implements
+SatelliteImportWorker --> ISatelliteImportQueue : depends on
+SatelliteImportWorker --|> BackgroundService : extends
+SatelliteImportWorker --> SatelliteImportJobProcessor : resolves / runs
+AgroMonitoringSatelliteImagery --> HttpClient : depends on
+AgroMonitoringSatelliteImagery ..|> ISatelliteImagery : implements
+AgroMonitoringSatelliteImagery ..> SatelliteMeasurement : returns
+AgroMonitoringWeatherForecast --> HttpClient : depends on
+AgroMonitoringWeatherForecast ..|> IWeatherForecasting : implements
+AgroMonitoringWeatherForecast ..> ForecastPoint : returns
+ModelBuilderExtensions --> PestReport : maps
+ModelBuilderExtensions --> FieldInspection : maps
+ModelBuilderExtensions --> TechnicalPrescription : maps
+ModelBuilderExtensions --> RegionalBulletin : maps
+ModelBuilderExtensions --> SatelliteObservation : maps
+ModelBuilderExtensions --> ClimateForecast : maps
+ModelBuilderExtensions --> AgroclimaticAlert : maps
+AgroclimaticAlertRepository --> AppDbContext : depends on
+AgroclimaticAlertRepository --|> BaseRepository : extends
+AgroclimaticAlertRepository ..|> IAgroclimaticAlertRepository : implements
+AgroclimaticAlertRepository --> AgroclimaticAlert : persists
+ClimateForecastRepository --> AppDbContext : depends on
+ClimateForecastRepository --|> BaseRepository : extends
+ClimateForecastRepository ..|> IClimateForecastRepository : implements
+ClimateForecastRepository --> ClimateForecast : persists
+FieldInspectionRepository --> AppDbContext : depends on
+FieldInspectionRepository --|> BaseRepository : extends
+FieldInspectionRepository ..|> IFieldInspectionRepository : implements
+FieldInspectionRepository --> FieldInspection : persists
+PestReportRepository --> AppDbContext : depends on
+PestReportRepository --|> BaseRepository : extends
+PestReportRepository ..|> IPestReportRepository : implements
+PestReportRepository --> PestReport : persists
+RegionalBulletinRepository --> AppDbContext : depends on
+RegionalBulletinRepository --|> BaseRepository : extends
+RegionalBulletinRepository ..|> IRegionalBulletinRepository : implements
+RegionalBulletinRepository --> RegionalBulletin : persists
+SatelliteObservationRepository --> AppDbContext : depends on
+SatelliteObservationRepository --|> BaseRepository : extends
+SatelliteObservationRepository ..|> ISatelliteObservationRepository : implements
+SatelliteObservationRepository --> SatelliteObservation : persists
+TechnicalPrescriptionRepository --> AppDbContext : depends on
+TechnicalPrescriptionRepository --|> BaseRepository : extends
+TechnicalPrescriptionRepository ..|> ITechnicalPrescriptionRepository : implements
+TechnicalPrescriptionRepository --> TechnicalPrescription : persists
+AgroclimaticAlertsController --> IAgroclimaticAlertQueryService : depends on
+AgroclimaticAlertsController --|> ControllerBase : extends
+AgroclimaticAlertsController --> AgroclimaticAlertResourceFromEntityAssembler : transforms with
+ClimateForecastImportsController --> IClimateForecastCommandService : depends on
+ClimateForecastImportsController --> ProblemDetailsFactory : depends on
+ClimateForecastImportsController --|> ControllerBase : extends
+ClimateForecastImportsController --> CropActionResultAssembler : transforms with
+ClimateForecastImportsController --> ImportClimateForecastCommandFromResourceAssembler : transforms with
+ClimateForecastImportsController --> ClimateForecastResourceFromEntityAssembler : transforms with
+ClimateForecastsController --> IClimateForecastQueryService : depends on
+ClimateForecastsController --|> ControllerBase : extends
+ClimateForecastsController --> ClimateForecastResourceFromEntityAssembler : transforms with
+FieldInspectionCompletionsController --> IFieldInspectionCommandService : depends on
+FieldInspectionCompletionsController --> ProblemDetailsFactory : depends on
+FieldInspectionCompletionsController --|> ControllerBase : extends
+FieldInspectionCompletionsController --> CropActionResultAssembler : transforms with
+FieldInspectionCompletionsController --> CompleteFieldInspectionCommandFromResourceAssembler : transforms with
+FieldInspectionCompletionsController --> FieldInspectionResourceFromEntityAssembler : transforms with
+FieldInspectionsController --> IFieldInspectionQueryService : depends on
+FieldInspectionsController --> IFieldInspectionCommandService : depends on
+FieldInspectionsController --> ProblemDetailsFactory : depends on
+FieldInspectionsController --|> ControllerBase : extends
+FieldInspectionsController --> CropActionResultAssembler : transforms with
+FieldInspectionsController --> ScheduleFieldInspectionCommandFromResourceAssembler : transforms with
+FieldInspectionsController --> FieldInspectionResourceFromEntityAssembler : transforms with
+PestReportsController --> IPestReportQueryService : depends on
+PestReportsController --> IPestReportCommandService : depends on
+PestReportsController --> ProblemDetailsFactory : depends on
+PestReportsController --|> ControllerBase : extends
+PestReportsController --> CropActionResultAssembler : transforms with
+PestReportsController --> RecordPestReportCommandFromResourceAssembler : transforms with
+PestReportsController --> PestReportResourceFromEntityAssembler : transforms with
+RegionalBulletinsController --> IRegionalBulletinQueryService : depends on
+RegionalBulletinsController --> IRegionalBulletinCommandService : depends on
+RegionalBulletinsController --> ProblemDetailsFactory : depends on
+RegionalBulletinsController --|> ControllerBase : extends
+RegionalBulletinsController --> CropActionResultAssembler : transforms with
+RegionalBulletinsController --> PublishRegionalBulletinCommandFromResourceAssembler : transforms with
+RegionalBulletinsController --> RegionalBulletinResourceFromEntityAssembler : transforms with
+SatelliteObservationImportsController --> ISatelliteObservationCommandService : depends on
+SatelliteObservationImportsController --> ProblemDetailsFactory : depends on
+SatelliteObservationImportsController --|> ControllerBase : extends
+SatelliteObservationImportsController --> CropActionResultAssembler : transforms with
+SatelliteObservationImportsController --> ImportSatelliteObservationCommandFromResourceAssembler : transforms with
+SatelliteObservationImportsController --> SatelliteObservationResourceFromEntityAssembler : transforms with
+SatelliteObservationImportsController --> RequestSatelliteObservationImportCommandFromResourceAssembler : transforms with
+SatelliteObservationsController --> ISatelliteObservationQueryService : depends on
+SatelliteObservationsController --|> ControllerBase : extends
+SatelliteObservationsController --> SatelliteObservationResourceFromEntityAssembler : transforms with
+TechnicalPrescriptionApplicationsController --> ITechnicalPrescriptionCommandService : depends on
+TechnicalPrescriptionApplicationsController --> ProblemDetailsFactory : depends on
+TechnicalPrescriptionApplicationsController --|> ControllerBase : extends
+TechnicalPrescriptionApplicationsController --> CropActionResultAssembler : transforms with
+TechnicalPrescriptionApplicationsController --> TechnicalPrescriptionResourceFromEntityAssembler : transforms with
+TechnicalPrescriptionsController --> ITechnicalPrescriptionQueryService : depends on
+TechnicalPrescriptionsController --> ITechnicalPrescriptionCommandService : depends on
+TechnicalPrescriptionsController --> ProblemDetailsFactory : depends on
+TechnicalPrescriptionsController --|> ControllerBase : extends
+TechnicalPrescriptionsController --> CropActionResultAssembler : transforms with
+TechnicalPrescriptionsController --> IssueTechnicalPrescriptionCommandFromResourceAssembler : transforms with
+TechnicalPrescriptionsController --> TechnicalPrescriptionResourceFromEntityAssembler : transforms with
+AgroclimaticAlertResourceFromEntityAssembler ..> AgroclimaticAlertResource : transforms
+AgroclimaticAlertResourceFromEntityAssembler ..> AgroclimaticAlert : transforms
+ClimateForecastResourceFromEntityAssembler ..> ClimateForecastResource : transforms
+ClimateForecastResourceFromEntityAssembler ..> ClimateForecast : transforms
+CompleteFieldInspectionCommandFromResourceAssembler ..> CompleteFieldInspectionCommand : transforms
+CompleteFieldInspectionCommandFromResourceAssembler ..> CompleteFieldInspectionResource : transforms
+FieldInspectionResourceFromEntityAssembler ..> FieldInspectionResource : transforms
+FieldInspectionResourceFromEntityAssembler ..> FieldInspection : transforms
+ImportClimateForecastCommandFromResourceAssembler ..> ImportClimateForecastCommand : transforms
+ImportClimateForecastCommandFromResourceAssembler ..> ImportClimateForecastResource : transforms
+ImportSatelliteObservationCommandFromResourceAssembler ..> ImportSatelliteObservationCommand : transforms
+ImportSatelliteObservationCommandFromResourceAssembler ..> ImportSatelliteObservationResource : transforms
+IssueTechnicalPrescriptionCommandFromResourceAssembler ..> IssueTechnicalPrescriptionCommand : transforms
+IssueTechnicalPrescriptionCommandFromResourceAssembler ..> IssueTechnicalPrescriptionResource : transforms
+PestReportResourceFromEntityAssembler ..> PestReportResource : transforms
+PestReportResourceFromEntityAssembler ..> PestReport : transforms
+PublishRegionalBulletinCommandFromResourceAssembler ..> PublishRegionalBulletinCommand : transforms
+PublishRegionalBulletinCommandFromResourceAssembler ..> PublishRegionalBulletinResource : transforms
+RecordPestReportCommandFromResourceAssembler ..> RecordPestReportCommand : transforms
+RecordPestReportCommandFromResourceAssembler ..> RecordPestReportResource : transforms
+RegionalBulletinResourceFromEntityAssembler ..> RegionalBulletinResource : transforms
+RegionalBulletinResourceFromEntityAssembler ..> RegionalBulletin : transforms
+RequestSatelliteObservationImportCommandFromResourceAssembler ..> RequestSatelliteObservationImportCommand : transforms
+RequestSatelliteObservationImportCommandFromResourceAssembler ..> RequestSatelliteObservationImportResource : transforms
+SatelliteObservationResourceFromEntityAssembler ..> SatelliteObservationResource : transforms
+SatelliteObservationResourceFromEntityAssembler ..> SatelliteObservation : transforms
+ScheduleFieldInspectionCommandFromResourceAssembler ..> ScheduleFieldInspectionCommand : transforms
+ScheduleFieldInspectionCommandFromResourceAssembler ..> ScheduleFieldInspectionResource : transforms
+TechnicalPrescriptionResourceFromEntityAssembler ..> TechnicalPrescriptionResource : transforms
+TechnicalPrescriptionResourceFromEntityAssembler ..> TechnicalPrescription : transforms
+CropResults --> CropErrors : uses
+CropResults --> Result : builds
+SatelliteImportJobProcessor ..> RequestSatelliteObservationImportCommand : creates
+FieldPlotPolygonLinkedEventHandler ..> SatelliteImportJob : queues
+SatelliteImportQueue --> SatelliteImportJob : buffers
+legend bottom left
+Selected members from the C# implementation.
+CancellationToken parameters are omitted.
+Referenced elements have no internal members.
+endlegend
+@enduml
+
+

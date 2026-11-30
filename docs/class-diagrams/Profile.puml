@@ -1,0 +1,992 @@
+profile back
+
+@startuml
+' Adapted from D:/sumaq-agro-platform-backendweb/SumaqAgro.Platform/Profiles
+' Selected public members. ct denotes CancellationToken; identifiers are long unless otherwise specified.
+set separator none
+hide empty members
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam dpi 110
+scale max 4200*6000
+title SumaqAgro Platform - Profiles - Complete Class Diagram\nC# 14 | ASP.NET Core 10 | Entity Framework Core | MySQL
+skinparam class {
+  ArrowColor #2C3E50
+  BorderColor #2C3E50
+}
+skinparam class<<aggregate>> {
+  BackgroundColor #E3F2FD
+}
+skinparam class<<entity>> {
+  BackgroundColor #E8F5E9
+}
+skinparam class<<value object>> {
+  BackgroundColor #FFF3E0
+}
+skinparam class<<record>> {
+  BackgroundColor #FFF8E1
+}
+skinparam class<<service>> {
+  BackgroundColor #F3E5F5
+}
+skinparam class<<repository>> {
+  BackgroundColor #FCE4EC
+}
+skinparam class<<adapter>> {
+  BackgroundColor #ECEFF1
+}
+skinparam class<<facade>> {
+  BackgroundColor #E0F7FA
+}
+skinparam class<<controller>> {
+  BackgroundColor #FFFDE7
+}
+
+package "SumaqAgro.Platform.Profiles" as P1 {
+  package "Domain" as P2 {
+    package "Model" as P3 {
+      package "Aggregates" as P4 {
+        class "Profile" as Profile <<aggregate>> {
+          +Id: ProfileId
+          +UserId: long
+          +Name: PersonName
+          +FirstName: string
+          +LastName: string
+          +Dni: string?
+          +PhoneNumber: string?
+          +PhotoUrl: string?
+          +PreferredLanguage: EPreferredLanguage
+          +Update(command: UpdateProfileCommand): Profile
+          +CreatedAt: DateTimeOffset?
+          +UpdatedAt: DateTimeOffset?
+        }
+        class "Cooperative" as Cooperative <<aggregate>> {
+          +Id: CooperativeId
+          +Ruc: string
+          +BusinessName: string
+          +Region: string
+          +ManagerUserId: long
+          +InstitutionalEmail: string?
+          +LegalRepresentative: string?
+          +HeadquartersAddress: string?
+          +SwitchboardPhone: string?
+          +Members: ICollection<CooperativeMember>
+          +Invitations: ICollection<AgronomistInvitation>
+          +Update(command: UpdateCooperativeCommand): Cooperative
+          +HasActiveMember(userId): bool
+          +HasAgronomistInTeam(userId): bool
+          +AddMember(member): CooperativeMember
+          +Invite(invitation): AgronomistInvitation
+          +CreatedAt: DateTimeOffset?
+          +UpdatedAt: DateTimeOffset?
+        }
+        class "AgronomistAssignment" as AgronomistAssignment <<aggregate>> {
+          +Id: AgronomistAssignmentId
+          +CooperativeId: long
+          +AgronomistUserId: long
+          +ProducerUserId: long
+          +PlotId: long
+          +AssignedAt: DateTime
+          +Active: bool
+          +History: List<AssignmentHistoryEntry>
+          +Reassign(agronomistUserId, now): AgronomistAssignment
+          +Deactivate(): void
+          +CreatedAt: DateTimeOffset?
+          +UpdatedAt: DateTimeOffset?
+        }
+      }
+      package "Entities" as P5 {
+        class "CooperativeMember" as CooperativeMember <<entity>> {
+          +Id: CooperativeMemberId
+          +CooperativeId: CooperativeId
+          +UserId: long?
+          +Dni: string
+          +Name: PersonName
+          +FirstName: string
+          +LastName: string
+          +Community: string
+          +JoinedAt: DateOnly
+          +Active: bool
+          +LinkAccount(userId): CooperativeMember
+          +Deactivate(): void
+        }
+        class "AgronomistInvitation" as AgronomistInvitation <<entity>> {
+          +Id: AgronomistInvitationId
+          +CooperativeId: CooperativeId
+          +Email: string
+          +Status: EInvitationStatus
+          +SentAt: DateTime
+          +InvitationToken: string
+          +AgronomistUserId: long?
+          +Accept(agronomistUserId): AgronomistInvitation
+          +Expire(): AgronomistInvitation
+        }
+      }
+      package "ValueObjects" as P6 {
+        class "PersonName" as PersonName <<value object>> {
+          +FirstName: string
+          +LastName: string
+          +FullName: string
+        }
+        class "Dni" as Dni <<value object>> {
+          +Value: string
+        }
+        class "Ruc" as Ruc <<value object>> {
+          +Value: string
+        }
+        class "PhoneNumber" as PhoneNumber <<value object>> {
+          +Value: string
+        }
+        class "EmailAddress" as EmailAddress <<value object>> {
+          +Address: string
+        }
+        class "AssignmentHistoryEntry" as AssignmentHistoryEntry <<value object>> {
+          +AgronomistUserId: long
+          +AssignedAt: DateTime
+          +EndedAt: DateTime
+        }
+        class "ProfileId" as ProfileId <<record struct>> {
+          +Value: long
+        }
+        class "CooperativeId" as CooperativeId <<record struct>> {
+          +Value: long
+        }
+        class "CooperativeMemberId" as CooperativeMemberId <<record struct>> {
+          +Value: long
+        }
+        class "AgronomistInvitationId" as AgronomistInvitationId <<record struct>> {
+          +Value: long
+        }
+        class "AgronomistAssignmentId" as AgronomistAssignmentId <<record struct>> {
+          +Value: long
+        }
+        enum "EInvitationStatus" as EInvitationStatus <<enum>> {
+          Pending
+          Accepted
+          Expired
+        }
+        enum "EPreferredLanguage" as EPreferredLanguage <<enum>> {
+          Es
+          Qu
+          En
+        }
+      }
+      package "Commands" as P7 {
+        class "AcceptAgronomistInvitationsCommand" as AcceptAgronomistInvitationsCommand <<record>> {
+          +AgronomistUserId: long
+          +Email: string
+        }
+        class "AddCooperativeMemberCommand" as AddCooperativeMemberCommand <<record>> {
+          +CooperativeId: long
+          +Dni: Dni
+          +FirstName: string
+          +LastName: string
+          +Community: string
+          +JoinedAt: DateOnly?
+          +UserId: long?
+          +Email: string?
+          +DirectorUserId: long
+        }
+        class "AssignAgronomistToPlotCommand" as AssignAgronomistToPlotCommand <<record>> {
+          +CooperativeId: long
+          +AgronomistUserId: long
+          +PlotId: long
+        }
+        class "CreateProfileCommand" as CreateProfileCommand <<record>> {
+          +UserId: long
+          +FirstName: string
+          +LastName: string
+        }
+        class "InviteAgronomistCommand" as InviteAgronomistCommand <<record>> {
+          +CooperativeId: long
+          +Email: string
+          +DirectorUserId: long
+        }
+        class "LinkCooperativeMemberAccountCommand" as LinkCooperativeMemberAccountCommand <<record>> {
+          +CooperativeId: long
+          +MemberId: long
+          +Email: string
+          +DirectorUserId: long
+        }
+        class "ReassignAgronomistToPlotCommand" as ReassignAgronomistToPlotCommand <<record>> {
+          +AgronomistAssignmentId: long
+          +AgronomistUserId: long
+        }
+        class "RegisterCooperativeCommand" as RegisterCooperativeCommand <<record>> {
+          +Ruc: Ruc
+          +Name: string
+          +Region: string
+          +ManagerUserId: long
+          +InstitutionalEmail: string?
+          +LegalRepresentative: string?
+          +HeadquartersAddress: string?
+          +SwitchboardPhone: string?
+        }
+        class "UpdateCooperativeCommand" as UpdateCooperativeCommand <<record>> {
+          +CooperativeId: long
+          +Ruc: Ruc
+          +Name: string
+          +Region: string
+          +InstitutionalEmail: string
+          +LegalRepresentative: string
+          +HeadquartersAddress: string
+          +SwitchboardPhone: string
+        }
+        class "UpdateProfileCommand" as UpdateProfileCommand <<record>> {
+          +ProfileId: long
+          +FirstName: string
+          +LastName: string
+          +PhoneNumber: string?
+          +PhotoUrl: string?
+          +Language: string?
+          +Dni: string?
+        }
+      }
+      package "Events" as P8 {
+        class "AgronomistAssignedToPlotEvent" as AgronomistAssignedToPlotEvent <<record>> {
+          +AgronomistAssignmentId: AgronomistAssignmentId
+          +AgronomistUserId: long
+          +PlotId: long
+        }
+        class "AgronomistInvitedEvent" as AgronomistInvitedEvent <<record>> {
+          +CooperativeId: long
+          +Email: string
+          +InvitationToken: string
+          +AccountExists: bool
+        }
+        class "CooperativeMemberAddedEvent" as CooperativeMemberAddedEvent <<record>> {
+          +CooperativeId: CooperativeId
+          +Dni: string
+          +UserId: long?
+        }
+        class "CooperativeRegisteredEvent" as CooperativeRegisteredEvent <<record>> {
+          +CooperativeId: CooperativeId
+          +Ruc: string
+          +ManagerUserId: long
+        }
+        class "ProfileUpdatedEvent" as ProfileUpdatedEvent <<record>> {
+          +ProfileId: ProfileId
+          +UserId: long
+          +FullName: string
+        }
+      }
+      package "Queries" as P9 {
+        class "GetAgronomistAssignedToPlotQuery" as GetAgronomistAssignedToPlotQuery <<record>> {
+          +PlotId: long
+        }
+        class "GetAgronomistAssignmentByIdQuery" as GetAgronomistAssignmentByIdQuery <<record>> {
+          +AgronomistAssignmentId: long
+        }
+        class "GetAgronomistAssignmentsByAgronomistUserIdQuery" as GetAgronomistAssignmentsByAgronomistUserIdQuery <<record>> {
+          +AgronomistUserId: long
+        }
+        class "GetAgronomistAssignmentsByCooperativeQuery" as GetAgronomistAssignmentsByCooperativeQuery <<record>> {
+          +CooperativeId: long
+        }
+        class "GetAgronomistAssignmentsByPlotIdQuery" as GetAgronomistAssignmentsByPlotIdQuery <<record>> {
+          +PlotId: long
+        }
+        class "GetAgronomistAssignmentsByProducerUserIdQuery" as GetAgronomistAssignmentsByProducerUserIdQuery <<record>> {
+          +ProducerUserId: long
+        }
+        class "GetAllAgronomistAssignmentsQuery" as GetAllAgronomistAssignmentsQuery <<record>>
+        class "GetAllCooperativesQuery" as GetAllCooperativesQuery <<record>>
+        class "GetAllProfilesQuery" as GetAllProfilesQuery <<record>>
+        class "GetCooperativeByIdQuery" as GetCooperativeByIdQuery <<record>> {
+          +CooperativeId: long
+        }
+        class "GetCooperativeMembersByCooperativeIdQuery" as GetCooperativeMembersByCooperativeIdQuery <<record>> {
+          +CooperativeId: long
+        }
+        class "GetCooperativeMembersByUserIdQuery" as GetCooperativeMembersByUserIdQuery <<record>> {
+          +UserId: long
+        }
+        class "GetCooperativesByManagerUserIdQuery" as GetCooperativesByManagerUserIdQuery <<record>> {
+          +ManagerUserId: long
+        }
+        class "GetProfileByIdQuery" as GetProfileByIdQuery <<record>> {
+          +ProfileId: long
+        }
+        class "GetProfileByUserIdQuery" as GetProfileByUserIdQuery <<record>> {
+          +UserId: long
+        }
+      }
+    }
+    package "Repositories" as P10 {
+      interface "IProfileRepository" as IProfileRepository <<repository>> {
+        +FindByUserIdAsync(userId, ct): Task<Profile?>
+        +ListByUserIdAsync(userId, ct): Task<IEnumerable<Profile>>
+      }
+      interface "ICooperativeRepository" as ICooperativeRepository <<repository>> {
+        +ExistsByRucAsync(ruc, exceptId, ct): Task<bool>
+        +ExistsByIdAsync(cooperativeId, ct): Task<bool>
+        +FindByManagerUserIdAsync(managerUserId, ct): Task<IEnumerable<Cooperative>>
+        +FindMembersByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<CooperativeMember>>
+        +FindMembersByUserIdAsync(userId, ct): Task<IEnumerable<CooperativeMember>>
+        +FindMemberAsync(cooperativeId, memberId, ct): Task<CooperativeMember?>
+        +FindMemberByDniAsync(cooperativeId, dni, ct): Task<CooperativeMember?>
+        +MemberBelongsAsync(cooperativeId, memberId, ct): Task<bool>
+        +FindInvitationsByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<AgronomistInvitation>>
+        +FindPendingInvitationsByEmailAsync(email, ct): Task<IEnumerable<AgronomistInvitation>>
+      }
+      interface "IAgronomistAssignmentRepository" as IAgronomistAssignmentRepository <<repository>> {
+        +FindByProducerUserIdAsync(id, ct): Task<IEnumerable<AgronomistAssignment>>
+        +FindByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<AgronomistAssignment>>
+        +FindByPlotIdAsync(plotId, ct): Task<IEnumerable<AgronomistAssignment>>
+        +FindByAgronomistUserIdAsync(userId, ct): Task<IEnumerable<AgronomistAssignment>>
+        +FindByPlotIdsAsync(plotIds, ct): Task<IEnumerable<AgronomistAssignment>>
+        +FindActiveByPlotIdAsync(plotId, ct): Task<AgronomistAssignment?>
+        +CountActiveByAgronomistUserIdAsync(userId, ct): Task<int>
+      }
+    }
+  }
+  package "Interfaces" as P11 {
+    package "Rest" as P12 {
+      package "Resources" as P13 {
+        class "AddCooperativeMemberResource" as AddCooperativeMemberResource <<record>> {
+          +Dni: string
+          +FirstName: string
+          +LastName: string
+          +Community: string
+          +JoinedAt: DateOnly?
+          +UserId: long?
+          +Email: string?
+        }
+        class "AgronomistAssignmentResource" as AgronomistAssignmentResource <<record>> {
+          +Id: long
+          +CooperativeId: long
+          +AgronomistUserId: long
+          +PlotId: long
+          +ProducerUserId: long
+          +AssignedAt: DateTime
+          +Active: bool
+          +Status: string
+          +History: IEnumerable<AssignmentHistoryEntryResource>
+        }
+        class "AgronomistInvitationResource" as AgronomistInvitationResource <<record>> {
+          +Id: long
+          +CooperativeId: long
+          +Email: string
+          +Status: string
+          +SentAt: DateTime
+          +AgronomistUserId: long?
+        }
+        class "AssignAgronomistToPlotResource" as AssignAgronomistToPlotResource <<record>> {
+          +CooperativeId: long
+          +AgronomistUserId: long
+          +PlotId: long
+        }
+        class "AssignmentHistoryEntryResource" as AssignmentHistoryEntryResource <<record>> {
+          +AgronomistUserId: long
+          +AssignedAt: DateTime
+          +EndedAt: DateTime
+        }
+        class "CooperativeMemberResource" as CooperativeMemberResource <<record>> {
+          +Id: long
+          +CooperativeId: long
+          +Dni: string
+          +FirstName: string
+          +LastName: string
+          +FullName: string
+          +Community: string
+          +JoinedAt: DateOnly
+          +Active: bool
+          +UserId: long?
+        }
+        class "CooperativeResource" as CooperativeResource <<record>> {
+          +Id: long
+          +Ruc: string
+          +BusinessName: string
+          +Region: string
+          +ManagerUserId: long
+          +InstitutionalEmail: string?
+          +LegalRepresentative: string?
+          +HeadquartersAddress: string?
+          +SwitchboardPhone: string?
+        }
+        class "InviteAgronomistResource" as InviteAgronomistResource <<record>> {
+          +Email: string
+        }
+        class "LinkCooperativeMemberAccountResource" as LinkCooperativeMemberAccountResource <<record>> {
+          +Email: string
+        }
+        class "MemberCandidateResource" as MemberCandidateResource <<record>> {
+          +UserId: long
+          +Email: string
+          +FirstName: string
+          +LastName: string
+          +Dni: string?
+          +PhoneNumber: string?
+          +AlreadyMember: bool
+        }
+        class "ProfileResource" as ProfileResource <<record>> {
+          +Id: long
+          +UserId: long
+          +FirstName: string
+          +LastName: string
+          +FullName: string
+          +Email: string?
+          +PhoneNumber: string?
+          +PhotoUrl: string?
+          +PreferredLanguage: string
+          +Dni: string?
+        }
+        class "ReassignAgronomistResource" as ReassignAgronomistResource <<record>> {
+          +AgronomistUserId: long
+        }
+        class "RegisterCooperativeResource" as RegisterCooperativeResource <<record>> {
+          +Ruc: string
+          +BusinessName: string
+          +Region: string
+          +ManagerUserId: long
+          +InstitutionalEmail: string?
+          +LegalRepresentative: string?
+          +HeadquartersAddress: string?
+          +SwitchboardPhone: string?
+        }
+        class "UpdateCooperativeResource" as UpdateCooperativeResource <<record>> {
+          +Ruc: string
+          +BusinessName: string
+          +Region: string
+          +InstitutionalEmail: string
+          +LegalRepresentative: string
+          +HeadquartersAddress: string
+          +SwitchboardPhone: string
+        }
+        class "UpdateProfileResource" as UpdateProfileResource <<record>> {
+          +FirstName: string
+          +LastName: string
+          +PhoneNumber: string?
+          +PhotoUrl: string?
+          +PreferredLanguage: string?
+          +Dni: string?
+        }
+      }
+      package "Transform" as P14 {
+        class "AddCooperativeMemberCommandFromResourceAssembler" as AddCooperativeMemberCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(cooperativeId, directorId, resource): AddCooperativeMemberCommand
+        }
+        class "AssignAgronomistToPlotCommandFromResourceAssembler" as AssignAgronomistToPlotCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(resource): AssignAgronomistToPlotCommand
+        }
+        class "InviteAgronomistCommandFromResourceAssembler" as InviteAgronomistCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(cooperativeId, directorId, resource): InviteAgronomistCommand
+        }
+        class "LinkCooperativeMemberAccountCommandFromResourceAssembler" as LinkCooperativeMemberAccountCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(cooperativeId, directorId, memberId, resource): LinkCooperativeMemberAccountCommand
+        }
+        class "ReassignAgronomistCommandFromResourceAssembler" as ReassignAgronomistCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(assignmentId, resource): ReassignAgronomistToPlotCommand
+        }
+        class "RegisterCooperativeCommandFromResourceAssembler" as RegisterCooperativeCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(resource): RegisterCooperativeCommand
+        }
+        class "UpdateCooperativeCommandFromResourceAssembler" as UpdateCooperativeCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(cooperativeId, resource): UpdateCooperativeCommand
+        }
+        class "UpdateProfileCommandFromResourceAssembler" as UpdateProfileCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(profileId, resource): UpdateProfileCommand
+        }
+        class "AgronomistAssignmentResourceFromEntityAssembler" as AgronomistAssignmentResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: AgronomistAssignment): AgronomistAssignmentResource
+        }
+        class "AgronomistInvitationResourceFromEntityAssembler" as AgronomistInvitationResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: AgronomistInvitation): AgronomistInvitationResource
+        }
+        class "CooperativeMemberResourceFromEntityAssembler" as CooperativeMemberResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: CooperativeMember): CooperativeMemberResource
+        }
+        class "CooperativeResourceFromEntityAssembler" as CooperativeResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: Cooperative): CooperativeResource
+        }
+        class "ProfileResourceFromEntityAssembler" as ProfileResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: Profile, email: string?, isOwner: bool): ProfileResource
+        }
+        class "ProfilesActionResultAssembler" as ProfilesActionResultAssembler <<assembler>> {
+          +{static} ToActionResultFromResult<TEntity>(controller, result, errorLocalizer, problemDetailsFactory, successAction): IActionResult
+          +{static} ToActionResultFromEntity<TEntity>(controller, entity, notFound, errorLocalizer, problemDetailsFactory, successAction): IActionResult
+          +{static} ToActionResultFromError(controller, error, errorLocalizer, problemDetailsFactory): IActionResult
+        }
+      }
+      class "ProfilesController" as ProfilesController <<controller>> {
+        +GetProfiles(userId: long?, ct): Task<IActionResult>
+        +Get(profileId, ct): Task<IActionResult>
+        +Update(profileId, resource: UpdateProfileResource, ct): Task<IActionResult>
+      }
+      class "CooperativesController" as CooperativesController <<controller>> {
+        +List(directorUserId: long?, ct): Task<IActionResult>
+        +Get(cooperativeId, ct): Task<IActionResult>
+        +Register(resource: RegisterCooperativeResource, ct): Task<IActionResult>
+        +Update(cooperativeId, resource: UpdateCooperativeResource, ct): Task<IActionResult>
+      }
+      class "CooperativeRosterMembersController" as CooperativeRosterMembersController <<controller>> {
+        +Get(cooperativeId, ct): Task<IActionResult>
+        +Add(cooperativeId, resource: AddCooperativeMemberResource, ct): Task<IActionResult>
+      }
+      class "CooperativeMembersController" as CooperativeMembersController <<controller>> {
+        +Get(cooperativeId: long?, userId: long?, ct): Task<IActionResult>
+      }
+      class "CooperativeMemberCandidatesController" as CooperativeMemberCandidatesController <<controller>> {
+        +Find(cooperativeId, email: string, ct): Task<IActionResult>
+      }
+      class "CooperativeMemberAccountsController" as CooperativeMemberAccountsController <<controller>> {
+        +Link(cooperativeId, memberId, resource: LinkCooperativeMemberAccountResource, ct): Task<IActionResult>
+      }
+      class "CooperativeInvitationsController" as CooperativeInvitationsController <<controller>> {
+        +List(cooperativeId, ct): Task<IActionResult>
+        +Invite(cooperativeId, resource: InviteAgronomistResource, ct): Task<IActionResult>
+      }
+      class "AgronomistAssignmentsController" as AgronomistAssignmentsController <<controller>> {
+        +Get(assignmentId, ct): Task<IActionResult>
+        +List(cooperativeId, producerUserId, agronomistUserId, plotId, ct): Task<IActionResult>
+        +Assign(resource: AssignAgronomistToPlotResource, ct): Task<IActionResult>
+        +Reassign(assignmentId, resource: ReassignAgronomistResource, ct): Task<IActionResult>
+      }
+      class "CooperativeAccess" as CooperativeAccess <<access control>> {
+        +Manages(context: HttpContext, id, ct): Task<bool>
+        +ManagesAssignment(context: HttpContext, id, ct): Task<bool>
+      }
+    }
+    package "Acl" as P15 {
+      interface "IProfilesContextFacade" as IProfilesContextFacade <<facade>> {
+        +CreateProfile(userId, firstName, lastName, ct): Task<long>
+        +CreateInitialProfile(userId, firstName, lastName): void
+        +AcceptAgronomistInvitations(userId, email, ct): Task
+        +FetchFullNameByUserId(userId, ct): Task<string?>
+        +FetchPhoneNumberByUserId(userId, ct): Task<string?>
+        +FetchAgronomistUserIdByPlotId(plotId, ct): Task<long?>
+        +IsMemberOfCooperative(cooperativeId, dni, ct): Task<bool>
+        +ManagesCooperative(userId, cooperativeId, ct): Task<bool>
+        +ManagesCooperativeMember(directorId, cooperativeId, memberId, ct): Task<bool>
+        +IsActiveMemberOfCooperative(cooperativeId, memberId, ct): Task<bool>
+        +MemberBelongsAsync(cooperativeId, memberId, ct): Task<bool>
+        +FetchUserIdOfActiveCooperativeMember(cooperativeId, memberId, ct): Task<long>
+        +FetchActiveMemberIdsByUserIdAndCooperativeId(userId, cooperativeId, ct): Task<IReadOnlyCollection<long>>
+      }
+    }
+  }
+  package "Application" as P16 {
+    package "CommandServices" as P17 {
+      interface "IProfileCommandService" as IProfileCommandService <<service>> {
+        +Handle(command: CreateProfileCommand, ct): Task<Result<Profile>>
+        +Handle(command: UpdateProfileCommand, ct): Task<Result<Profile>>
+      }
+      interface "ICooperativeCommandService" as ICooperativeCommandService <<service>> {
+        +Handle(command: RegisterCooperativeCommand, ct): Task<Result<Cooperative>>
+        +Handle(command: UpdateCooperativeCommand, ct): Task<Result<Cooperative>>
+        +Handle(command: AddCooperativeMemberCommand, ct): Task<Result<CooperativeMember>>
+        +Handle(command: LinkCooperativeMemberAccountCommand, ct): Task<Result<CooperativeMember>>
+        +Handle(command: InviteAgronomistCommand, ct): Task<Result<AgronomistInvitation>>
+        +Handle(command: AcceptAgronomistInvitationsCommand, ct): Task<Result>
+      }
+      interface "IAgronomistAssignmentCommandService" as IAgronomistAssignmentCommandService <<service>> {
+        +Handle(command: AssignAgronomistToPlotCommand, ct): Task<Result<AgronomistAssignment>>
+        +Handle(command: ReassignAgronomistToPlotCommand, ct): Task<Result<AgronomistAssignment>>
+      }
+    }
+    package "Internal" as P18 {
+      package "CommandServices" as P19 {
+        class "ProfileCommandService" as ProfileCommandService <<service>> {
+          +Handle(command: CreateProfileCommand, ct): Task<Result<Profile>>
+          +Handle(command: UpdateProfileCommand, ct): Task<Result<Profile>>
+        }
+        class "CooperativeCommandService" as CooperativeCommandService <<service>> {
+          +Handle(command: RegisterCooperativeCommand, ct): Task<Result<Cooperative>>
+          +Handle(command: UpdateCooperativeCommand, ct): Task<Result<Cooperative>>
+          +Handle(command: AddCooperativeMemberCommand, ct): Task<Result<CooperativeMember>>
+          +Handle(command: LinkCooperativeMemberAccountCommand, ct): Task<Result<CooperativeMember>>
+          +Handle(command: InviteAgronomistCommand, ct): Task<Result<AgronomistInvitation>>
+          +Handle(command: AcceptAgronomistInvitationsCommand, ct): Task<Result>
+        }
+        class "AgronomistAssignmentCommandService" as AgronomistAssignmentCommandService <<service>> {
+          +Handle(command: AssignAgronomistToPlotCommand, ct): Task<Result<AgronomistAssignment>>
+          +Handle(command: ReassignAgronomistToPlotCommand, ct): Task<Result<AgronomistAssignment>>
+        }
+      }
+      package "QueryServices" as P20 {
+        class "ProfileQueryService" as ProfileQueryService <<service>> {
+          +Handle(query: GetProfileByIdQuery, ct): Task<Profile?>
+          +Handle(query: GetProfileByUserIdQuery, ct): Task<Profile?>
+          +Handle(query: GetAllProfilesQuery, ct): Task<IEnumerable<Profile>>
+        }
+        class "CooperativeQueryService" as CooperativeQueryService <<service>> {
+          +Handle(query: GetCooperativeByIdQuery, ct): Task<Cooperative?>
+          +Handle(query: GetAllCooperativesQuery, ct): Task<IEnumerable<Cooperative>>
+          +Handle(query: GetCooperativesByManagerUserIdQuery, ct): Task<IEnumerable<Cooperative>>
+          +Handle(query: GetCooperativeMembersByCooperativeIdQuery, ct): Task<IEnumerable<CooperativeMember>>
+          +Handle(query: GetCooperativeMembersByUserIdQuery, ct): Task<IEnumerable<CooperativeMember>>
+          +FindInvitationsByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<AgronomistInvitation>>
+          +FindMemberByDniAsync(cooperativeId, dni, ct): Task<CooperativeMember?>
+        }
+        class "AgronomistAssignmentQueryService" as AgronomistAssignmentQueryService <<service>> {
+          +Handle(query: GetAgronomistAssignmentByIdQuery, ct): Task<AgronomistAssignment?>
+          +Handle(query: GetAllAgronomistAssignmentsQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+          +Handle(query: GetAgronomistAssignmentsByCooperativeQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+          +Handle(query: GetAgronomistAssignmentsByPlotIdQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+          +Handle(query: GetAgronomistAssignmentsByAgronomistUserIdQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+          +Handle(query: GetAgronomistAssignmentsByProducerUserIdQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+          +Handle(query: GetAgronomistAssignedToPlotQuery, ct): Task<AgronomistAssignment?>
+        }
+      }
+      package "OutboundServices" as P21 {
+        interface "IExternalIamService" as IExternalIamService <<port>> {
+          +FindFarmerUserIdByEmail(email, ct): Task<long?>
+          +FindAgronomistUserIdByEmail(email, ct): Task<long?>
+          +IsFarmer(id, ct): Task<bool>
+          +IsAgronomist(id, ct): Task<bool>
+          +FetchEmailByUserId(id, ct): Task<string?>
+        }
+        interface "IExternalFarmingService" as IExternalFarmingService <<port>> {
+          +FetchProducerUserIdByPlotId(id, ct): Task<long?>
+        }
+        interface "IAdvisorPlotQuota" as IAdvisorPlotQuota <<port>> {
+          +GetCurrentPlotLimitAsync(userId, ct): Task<int?>
+          +LockAccountAsync(userId, ct): Task<IAdvisorPlotQuotaLock>
+        }
+        interface "IAdvisorPlotQuotaLock" as IAdvisorPlotQuotaLock <<port>> {
+          +CommitAsync(ct): Task
+          +DisposeAsync(): ValueTask
+        }
+        interface "ICooperativeMemberQuota" as ICooperativeMemberQuota <<port>> {
+          +FetchLimit(userId, ct): Task<int?>
+          +LockAccount(userId, ct): Task<IAdvisorPlotQuotaLock>
+        }
+        class "ExternalIamService" as ExternalIamService <<ACL service>> {
+          +FindFarmerUserIdByEmail(email, ct): Task<long?>
+          +FindAgronomistUserIdByEmail(email, ct): Task<long?>
+          +IsFarmer(id, ct): Task<bool>
+          +IsAgronomist(id, ct): Task<bool>
+          +FetchEmailByUserId(id, ct): Task<string?>
+        }
+        class "ExternalFarmingService" as ExternalFarmingService <<ACL service>> {
+          +FetchProducerUserIdByPlotId(id, ct): Task<long?>
+        }
+        class "AdvisorPlotQuota" as AdvisorPlotQuota <<ACL service>> {
+          +GetCurrentPlotLimitAsync(userId, ct): Task<int?>
+          +LockAccountAsync(userId, ct): Task<IAdvisorPlotQuotaLock>
+        }
+        class "CooperativeMemberQuota" as CooperativeMemberQuota <<ACL service>> {
+          +FetchLimit(userId, ct): Task<int?>
+          +LockAccount(userId, ct): Task<IAdvisorPlotQuotaLock>
+        }
+      }
+      package "EventHandlers" as P22 {
+        class "AgronomistInvitedEventHandler" as AgronomistInvitedEventHandler <<event handler>> {
+          +Handle(domainEvent: AgronomistInvitedEvent, ct): Task
+        }
+      }
+    }
+    package "QueryServices" as P23 {
+      interface "IProfileQueryService" as IProfileQueryService <<service>> {
+        +Handle(query: GetProfileByIdQuery, ct): Task<Profile?>
+        +Handle(query: GetProfileByUserIdQuery, ct): Task<Profile?>
+        +Handle(query: GetAllProfilesQuery, ct): Task<IEnumerable<Profile>>
+      }
+      interface "ICooperativeQueryService" as ICooperativeQueryService <<service>> {
+        +Handle(query: GetCooperativeByIdQuery, ct): Task<Cooperative?>
+        +Handle(query: GetAllCooperativesQuery, ct): Task<IEnumerable<Cooperative>>
+        +Handle(query: GetCooperativesByManagerUserIdQuery, ct): Task<IEnumerable<Cooperative>>
+        +Handle(query: GetCooperativeMembersByCooperativeIdQuery, ct): Task<IEnumerable<CooperativeMember>>
+        +Handle(query: GetCooperativeMembersByUserIdQuery, ct): Task<IEnumerable<CooperativeMember>>
+        +FindInvitationsByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<AgronomistInvitation>>
+        +FindMemberByDniAsync(cooperativeId, dni, ct): Task<CooperativeMember?>
+      }
+      interface "IAgronomistAssignmentQueryService" as IAgronomistAssignmentQueryService <<service>> {
+        +Handle(query: GetAgronomistAssignmentByIdQuery, ct): Task<AgronomistAssignment?>
+        +Handle(query: GetAllAgronomistAssignmentsQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+        +Handle(query: GetAgronomistAssignmentsByCooperativeQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+        +Handle(query: GetAgronomistAssignmentsByPlotIdQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+        +Handle(query: GetAgronomistAssignmentsByAgronomistUserIdQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+        +Handle(query: GetAgronomistAssignmentsByProducerUserIdQuery, ct): Task<IEnumerable<AgronomistAssignment>>
+        +Handle(query: GetAgronomistAssignedToPlotQuery, ct): Task<AgronomistAssignment?>
+      }
+    }
+    package "Acl" as P24 {
+      class "ProfilesContextFacade" as ProfilesContextFacade <<facade>> {
+        +CreateProfile(userId, firstName, lastName, ct): Task<long>
+        +CreateInitialProfile(userId, firstName, lastName): void
+        +AcceptAgronomistInvitations(userId, email, ct): Task
+        +FetchFullNameByUserId(userId, ct): Task<string?>
+        +FetchPhoneNumberByUserId(userId, ct): Task<string?>
+        +FetchAgronomistUserIdByPlotId(plotId, ct): Task<long?>
+        +IsMemberOfCooperative(cooperativeId, dni, ct): Task<bool>
+        +ManagesCooperative(userId, cooperativeId, ct): Task<bool>
+        +ManagesCooperativeMember(directorId, cooperativeId, memberId, ct): Task<bool>
+        +IsActiveMemberOfCooperative(cooperativeId, memberId, ct): Task<bool>
+        +MemberBelongsAsync(cooperativeId, memberId, ct): Task<bool>
+        +FetchUserIdOfActiveCooperativeMember(cooperativeId, memberId, ct): Task<long>
+        +FetchActiveMemberIdsByUserIdAndCooperativeId(userId, cooperativeId, ct): Task<IReadOnlyCollection<long>>
+      }
+    }
+  }
+  package "Infrastructure" as P25 {
+    package "Persistence" as P26 {
+      package "EntityFrameworkCore" as P27 {
+        package "Repositories" as P28 {
+          class "ProfileRepository" as ProfileRepository <<adapter>> {
+            +FindByUserIdAsync(userId, ct): Task<Profile?>
+            +ListByUserIdAsync(userId, ct): Task<IEnumerable<Profile>>
+          }
+          class "CooperativeRepository" as CooperativeRepository <<adapter>> {
+            +ExistsByRucAsync(ruc, exceptId, ct): Task<bool>
+            +ExistsByIdAsync(cooperativeId, ct): Task<bool>
+            +FindByManagerUserIdAsync(managerUserId, ct): Task<IEnumerable<Cooperative>>
+            +FindMembersByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<CooperativeMember>>
+            +FindMembersByUserIdAsync(userId, ct): Task<IEnumerable<CooperativeMember>>
+            +FindMemberAsync(cooperativeId, memberId, ct): Task<CooperativeMember?>
+            +FindMemberByDniAsync(cooperativeId, dni, ct): Task<CooperativeMember?>
+            +MemberBelongsAsync(cooperativeId, memberId, ct): Task<bool>
+            +FindInvitationsByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<AgronomistInvitation>>
+            +FindPendingInvitationsByEmailAsync(email, ct): Task<IEnumerable<AgronomistInvitation>>
+          }
+          class "AgronomistAssignmentRepository" as AgronomistAssignmentRepository <<adapter>> {
+            +FindByProducerUserIdAsync(id, ct): Task<IEnumerable<AgronomistAssignment>>
+            +FindByCooperativeIdAsync(cooperativeId, ct): Task<IEnumerable<AgronomistAssignment>>
+            +FindByPlotIdAsync(plotId, ct): Task<IEnumerable<AgronomistAssignment>>
+            +FindByAgronomistUserIdAsync(userId, ct): Task<IEnumerable<AgronomistAssignment>>
+            +FindByPlotIdsAsync(plotIds, ct): Task<IEnumerable<AgronomistAssignment>>
+            +FindActiveByPlotIdAsync(plotId, ct): Task<AgronomistAssignment?>
+            +CountActiveByAgronomistUserIdAsync(userId, ct): Task<int>
+          }
+        }
+        package "Configuration" as P29 {
+          package "Extensions" as P30 {
+            class "ModelBuilderExtensions" as ModelBuilderExtensions <<configuration>> {
+              +{static} ApplyProfilesConfiguration(builder: ModelBuilder): void
+            }
+          }
+        }
+      }
+    }
+  }
+}
+package "Referenced elements" as P31 {
+  package "Shared" as P32 {
+    class "BaseRepository<Profile>" as BaseProfileRepo <<base repository>>
+    class "BaseRepository<Cooperative>" as BaseCooperativeRepo <<base repository>>
+    class "BaseRepository<AgronomistAssignment>" as BaseAgronomistAssignmentRepo <<base repository>>
+    abstract class "AggregateRoot" as AggregateRoot <<base aggregate>>
+    interface "IAuditableEntity" as IAuditableEntity <<audit>>
+    interface "IEvent" as IEvent <<domain event>>
+    interface "IUnitOfWork" as IUnitOfWork <<unit of work>>
+    interface "IEmailSender" as IEmailSender <<email port>>
+    interface "IAfterCommitActions" as IAfterCommitActions <<after commit>>
+    class "AppDbContext" as AppDbContext <<EF Core>>
+    class "ProblemDetailsFactory" as ProblemDetailsFactory <<Problem Details>>
+    interface "IBaseRepository<Profile>" as IBaseProfileRepo <<repository>>
+    interface "IBaseRepository<Cooperative>" as IBaseCooperativeRepo <<repository>>
+    interface "IBaseRepository<AgronomistAssignment>" as IBaseAgronomistAssignmentRepo <<repository>>
+  }
+  package "Iam" as P33 {
+    interface "IIamContextFacade" as IIamContextFacade <<IAM ACL>>
+  }
+  package "Farming" as P34 {
+    interface "IFieldPlotFacade" as IFieldPlotFacade <<Farming ACL>>
+  }
+  package "Subscriptions" as P35 {
+    interface "ISubscriptionsContextFacade" as ISubscriptionsContextFacade <<Subscriptions ACL>>
+  }
+}
+
+ProfileCommandService ..|> IProfileCommandService
+ProfileCommandService --> IProfileRepository
+ProfileQueryService ..|> IProfileQueryService
+ProfileQueryService --> IProfileRepository
+ProfileCommandService ..> CreateProfileCommand : handles
+ProfileCommandService ..> UpdateProfileCommand : handles
+ProfileQueryService ..> GetProfileByIdQuery : handles
+ProfileQueryService ..> GetProfileByUserIdQuery : handles
+ProfileQueryService ..> GetAllProfilesQuery : handles
+CooperativeCommandService ..|> ICooperativeCommandService
+CooperativeCommandService --> ICooperativeRepository
+CooperativeQueryService ..|> ICooperativeQueryService
+CooperativeQueryService --> ICooperativeRepository
+CooperativeCommandService ..> RegisterCooperativeCommand : handles
+CooperativeCommandService ..> UpdateCooperativeCommand : handles
+CooperativeCommandService ..> AddCooperativeMemberCommand : handles
+CooperativeCommandService ..> LinkCooperativeMemberAccountCommand : handles
+CooperativeCommandService ..> InviteAgronomistCommand : handles
+CooperativeCommandService ..> AcceptAgronomistInvitationsCommand : handles
+CooperativeQueryService ..> GetCooperativeByIdQuery : handles
+CooperativeQueryService ..> GetAllCooperativesQuery : handles
+CooperativeQueryService ..> GetCooperativesByManagerUserIdQuery : handles
+CooperativeQueryService ..> GetCooperativeMembersByCooperativeIdQuery : handles
+CooperativeQueryService ..> GetCooperativeMembersByUserIdQuery : handles
+AgronomistAssignmentCommandService ..|> IAgronomistAssignmentCommandService
+AgronomistAssignmentCommandService --> IAgronomistAssignmentRepository
+AgronomistAssignmentQueryService ..|> IAgronomistAssignmentQueryService
+AgronomistAssignmentQueryService --> IAgronomistAssignmentRepository
+AgronomistAssignmentCommandService ..> AssignAgronomistToPlotCommand : handles
+AgronomistAssignmentCommandService ..> ReassignAgronomistToPlotCommand : handles
+AgronomistAssignmentQueryService ..> GetAgronomistAssignmentByIdQuery : handles
+AgronomistAssignmentQueryService ..> GetAllAgronomistAssignmentsQuery : handles
+AgronomistAssignmentQueryService ..> GetAgronomistAssignmentsByCooperativeQuery : handles
+AgronomistAssignmentQueryService ..> GetAgronomistAssignmentsByPlotIdQuery : handles
+AgronomistAssignmentQueryService ..> GetAgronomistAssignmentsByAgronomistUserIdQuery : handles
+AgronomistAssignmentQueryService ..> GetAgronomistAssignmentsByProducerUserIdQuery : handles
+AgronomistAssignmentQueryService ..> GetAgronomistAssignedToPlotQuery : handles
+ExternalIamService ..|> IExternalIamService
+ExternalFarmingService ..|> IExternalFarmingService
+AdvisorPlotQuota ..|> IAdvisorPlotQuota
+CooperativeMemberQuota ..|> ICooperativeMemberQuota
+ProfileRepository ..|> IProfileRepository
+ProfileRepository --|> BaseProfileRepo
+ProfileRepository --> AppDbContext
+CooperativeRepository ..|> ICooperativeRepository
+CooperativeRepository --|> BaseCooperativeRepo
+CooperativeRepository --> AppDbContext
+AgronomistAssignmentRepository ..|> IAgronomistAssignmentRepository
+AgronomistAssignmentRepository --|> BaseAgronomistAssignmentRepo
+AgronomistAssignmentRepository --> AppDbContext
+ModelBuilderExtensions ..> Profile : maps
+ModelBuilderExtensions ..> Cooperative : maps
+ModelBuilderExtensions ..> CooperativeMember : maps
+ModelBuilderExtensions ..> AgronomistInvitation : maps
+ModelBuilderExtensions ..> AgronomistAssignment : maps
+ProfilesController --> IProfileCommandService
+ProfilesController --> IProfileQueryService
+ProfilesController --> IExternalIamService
+ProfilesController --> ProfilesActionResultAssembler
+CooperativesController --> ICooperativeCommandService
+CooperativesController --> ICooperativeQueryService
+CooperativesController --> CooperativeAccess
+CooperativesController --> ProfilesActionResultAssembler
+CooperativeRosterMembersController --> ICooperativeCommandService
+CooperativeRosterMembersController --> ICooperativeQueryService
+CooperativeRosterMembersController --> ProfilesActionResultAssembler
+CooperativeMembersController --> ICooperativeQueryService
+CooperativeMembersController --> ProfilesActionResultAssembler
+CooperativeMemberCandidatesController --> ICooperativeQueryService
+CooperativeMemberCandidatesController --> IProfileQueryService
+CooperativeMemberCandidatesController --> IExternalIamService
+CooperativeMemberCandidatesController --> CooperativeAccess
+CooperativeMemberCandidatesController --> ProfilesActionResultAssembler
+CooperativeMemberAccountsController --> ICooperativeCommandService
+CooperativeMemberAccountsController --> ProfilesActionResultAssembler
+CooperativeInvitationsController --> ICooperativeCommandService
+CooperativeInvitationsController --> ICooperativeQueryService
+CooperativeInvitationsController --> CooperativeAccess
+CooperativeInvitationsController --> ProfilesActionResultAssembler
+AgronomistAssignmentsController --> IAgronomistAssignmentCommandService
+AgronomistAssignmentsController --> IAgronomistAssignmentQueryService
+AgronomistAssignmentsController --> CooperativeAccess
+AgronomistAssignmentsController --> ProfilesActionResultAssembler
+CooperativeAccess --> ICooperativeQueryService
+CooperativeAccess --> IAgronomistAssignmentQueryService
+AddCooperativeMemberCommandFromResourceAssembler ..> AddCooperativeMemberResource : reads
+AddCooperativeMemberCommandFromResourceAssembler ..> AddCooperativeMemberCommand : builds
+CooperativeRosterMembersController --> AddCooperativeMemberCommandFromResourceAssembler
+AssignAgronomistToPlotCommandFromResourceAssembler ..> AssignAgronomistToPlotResource : reads
+AssignAgronomistToPlotCommandFromResourceAssembler ..> AssignAgronomistToPlotCommand : builds
+AgronomistAssignmentsController --> AssignAgronomistToPlotCommandFromResourceAssembler
+InviteAgronomistCommandFromResourceAssembler ..> InviteAgronomistResource : reads
+InviteAgronomistCommandFromResourceAssembler ..> InviteAgronomistCommand : builds
+CooperativeInvitationsController --> InviteAgronomistCommandFromResourceAssembler
+LinkCooperativeMemberAccountCommandFromResourceAssembler ..> LinkCooperativeMemberAccountResource : reads
+LinkCooperativeMemberAccountCommandFromResourceAssembler ..> LinkCooperativeMemberAccountCommand : builds
+CooperativeMemberAccountsController --> LinkCooperativeMemberAccountCommandFromResourceAssembler
+ReassignAgronomistCommandFromResourceAssembler ..> ReassignAgronomistResource : reads
+ReassignAgronomistCommandFromResourceAssembler ..> ReassignAgronomistToPlotCommand : builds
+AgronomistAssignmentsController --> ReassignAgronomistCommandFromResourceAssembler
+RegisterCooperativeCommandFromResourceAssembler ..> RegisterCooperativeResource : reads
+RegisterCooperativeCommandFromResourceAssembler ..> RegisterCooperativeCommand : builds
+CooperativesController --> RegisterCooperativeCommandFromResourceAssembler
+UpdateCooperativeCommandFromResourceAssembler ..> UpdateCooperativeResource : reads
+UpdateCooperativeCommandFromResourceAssembler ..> UpdateCooperativeCommand : builds
+CooperativesController --> UpdateCooperativeCommandFromResourceAssembler
+UpdateProfileCommandFromResourceAssembler ..> UpdateProfileResource : reads
+UpdateProfileCommandFromResourceAssembler ..> UpdateProfileCommand : builds
+ProfilesController --> UpdateProfileCommandFromResourceAssembler
+AgronomistAssignmentResourceFromEntityAssembler ..> AgronomistAssignment : reads
+AgronomistAssignmentResourceFromEntityAssembler ..> AgronomistAssignmentResource : builds
+AgronomistAssignmentsController --> AgronomistAssignmentResourceFromEntityAssembler
+AgronomistInvitationResourceFromEntityAssembler ..> AgronomistInvitation : reads
+AgronomistInvitationResourceFromEntityAssembler ..> AgronomistInvitationResource : builds
+CooperativeInvitationsController --> AgronomistInvitationResourceFromEntityAssembler
+CooperativeMemberResourceFromEntityAssembler ..> CooperativeMember : reads
+CooperativeMemberResourceFromEntityAssembler ..> CooperativeMemberResource : builds
+CooperativeMembersController --> CooperativeMemberResourceFromEntityAssembler
+CooperativeRosterMembersController --> CooperativeMemberResourceFromEntityAssembler
+CooperativeMemberAccountsController --> CooperativeMemberResourceFromEntityAssembler
+CooperativeResourceFromEntityAssembler ..> Cooperative : reads
+CooperativeResourceFromEntityAssembler ..> CooperativeResource : builds
+CooperativesController --> CooperativeResourceFromEntityAssembler
+ProfileResourceFromEntityAssembler ..> Profile : reads
+ProfileResourceFromEntityAssembler ..> ProfileResource : builds
+ProfilesController --> ProfileResourceFromEntityAssembler
+Profile *-- ProfileId : Id
+Cooperative *-- CooperativeId : Id
+AgronomistAssignment *-- AgronomistAssignmentId : Id
+CooperativeMember *-- CooperativeMemberId : Id
+AgronomistInvitation *-- AgronomistInvitationId : Id
+Profile --|> AggregateRoot
+Profile ..|> IAuditableEntity
+Cooperative --|> AggregateRoot
+Cooperative ..|> IAuditableEntity
+AgronomistAssignment --|> AggregateRoot
+AgronomistAssignment ..|> IAuditableEntity
+Cooperative "1" *-- "0..*" CooperativeMember : Members
+Cooperative "1" *-- "0..*" AgronomistInvitation : Invitations
+Profile *-- PersonName : Name
+CooperativeMember *-- PersonName : Name
+Profile ..> Dni : validates
+CooperativeMember ..> Dni : validates
+Profile ..> PhoneNumber : validates
+Cooperative ..> PhoneNumber : validates
+Cooperative ..> Ruc : validates
+Cooperative ..> EmailAddress : normalizes
+AgronomistInvitation ..> EmailAddress : normalizes
+Profile --> EPreferredLanguage
+AgronomistInvitation --> EInvitationStatus
+AgronomistAssignment *-- AssignmentHistoryEntry : History
+Profile ..> ProfileUpdatedEvent : registers
+ProfileUpdatedEvent ..|> IEvent
+Cooperative ..> CooperativeRegisteredEvent : registers
+CooperativeRegisteredEvent ..|> IEvent
+Cooperative ..> CooperativeMemberAddedEvent : registers
+CooperativeMemberAddedEvent ..|> IEvent
+Cooperative ..> AgronomistInvitedEvent : registers
+AgronomistInvitedEvent ..|> IEvent
+AgronomistAssignment ..> AgronomistAssignedToPlotEvent : registers
+AgronomistAssignedToPlotEvent ..|> IEvent
+IProfileRepository ..> Profile : persists
+ICooperativeRepository ..> Cooperative : persists
+IAgronomistAssignmentRepository ..> AgronomistAssignment : persists
+ProfileCommandService --> IUnitOfWork
+CooperativeCommandService --> IUnitOfWork
+AgronomistAssignmentCommandService --> IUnitOfWork
+CooperativeCommandService --> IExternalIamService
+AgronomistAssignmentCommandService --> IExternalIamService
+CooperativeCommandService --> ICooperativeMemberQuota
+AgronomistAssignmentCommandService --> ICooperativeRepository
+AgronomistAssignmentCommandService --> IExternalFarmingService
+AgronomistAssignmentCommandService --> IAdvisorPlotQuota
+ExternalIamService ..> IIamContextFacade : cross-context ACL
+ExternalFarmingService ..> IFieldPlotFacade : cross-context ACL
+AdvisorPlotQuota ..> ISubscriptionsContextFacade : quotas
+CooperativeMemberQuota ..> ISubscriptionsContextFacade : quotas
+CooperativeMemberQuota --> IAdvisorPlotQuota : account lock
+IAdvisorPlotQuota --> IAdvisorPlotQuotaLock
+ProfilesContextFacade ..|> IProfilesContextFacade
+ProfilesContextFacade --> IProfileCommandService
+ProfilesContextFacade --> IProfileQueryService
+ProfilesContextFacade --> ICooperativeCommandService
+ProfilesContextFacade --> ICooperativeQueryService
+ProfilesContextFacade --> IAgronomistAssignmentQueryService
+AgronomistInvitedEventHandler ..> AgronomistInvitedEvent : handles
+AgronomistInvitedEventHandler --> IEmailSender
+AgronomistInvitedEventHandler --> ICooperativeQueryService
+AgronomistInvitedEventHandler --> IAfterCommitActions
+ProfilesActionResultAssembler --> ProblemDetailsFactory
+AgronomistAssignmentResource --> AssignmentHistoryEntryResource : History
+CooperativeMemberCandidatesController ..> MemberCandidateResource : builds
+IProfileRepository --|> IBaseProfileRepo
+ICooperativeRepository --|> IBaseCooperativeRepo
+IAgronomistAssignmentRepository --|> IBaseAgronomistAssignmentRepo
+note right of AgronomistInvitedEventHandler
+  Enqueues email through IAfterCommitActions
+  when IEmailSender.IsEnabled is true.
+end note
+@enduml
