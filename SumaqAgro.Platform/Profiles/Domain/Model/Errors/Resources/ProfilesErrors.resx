@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="Profiles.ProfileNotFound" xml:space="preserve">
+        <value>The specified profile was not found.</value>
+    </data>
+    <data name="Profiles.CooperativeNotFound" xml:space="preserve">
+        <value>The specified cooperative was not found.</value>
+    </data>
+    <data name="Profiles.AgronomistAssignmentNotFound" xml:space="preserve">
+        <value>The specified assignment was not found.</value>
+    </data>
+    <data name="Profiles.CooperativeMemberNotFound" xml:space="preserve">
+        <value>The specified member was not found.</value>
+    </data>
+    <data name="Profiles.AgronomistInvitationNotFound" xml:space="preserve">
+        <value>The specified invitation was not found.</value>
+    </data>
+    <data name="Profiles.DuplicateRuc" xml:space="preserve">
+        <value>The specified RUC is already registered.</value>
+    </data>
+    <data name="Profiles.DuplicateDni" xml:space="preserve">
+        <value>The specified DNI is already registered in the cooperative.</value>
+    </data>
+    <data name="Profiles.MemberAlreadyInCooperative" xml:space="preserve">
+        <value>The member already belongs to the cooperative.</value>
+    </data>
+    <data name="Profiles.PlotAlreadyAssigned" xml:space="preserve">
+        <value>The plot already has an active assignment.</value>
+    </data>
+    <data name="Profiles.AdvisorPlotQuotaExceeded" xml:space="preserve">
+        <value>The agronomist has reached the active plot assignment limit.</value>
+    </data>
+    <data name="Profiles.NotCooperativeDirector" xml:space="preserve">
+        <value>Only a cooperative director can perform this operation.</value>
+    </data>
+    <data name="Profiles.InvalidRequestParameters" xml:space="preserve">
+        <value>The request parameters are not valid.</value>
+    </data>
+</root>

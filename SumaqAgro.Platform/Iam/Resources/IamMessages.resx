@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="UserCreatedSuccessfully" xml:space="preserve">
+        <value>User created successfully.</value>
+    </data>
+    <data name="PasswordResetRequested" xml:space="preserve">
+        <value>If the email exists, a recovery message was sent.</value>
+    </data>
+    <data name="PasswordResetCompleted" xml:space="preserve">
+        <value>The password was updated successfully.</value>
+    </data>
+  <data name="Required" xml:space="preserve"><value>The {0} field is required.</value></data>
+  <data name="EmailAddress" xml:space="preserve"><value>The {0} field must be a valid email address.</value></data>
+  <data name="StringLength" xml:space="preserve"><value>The {0} field must contain at most {1} characters.</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>Use between {2} and {1} characters.</value></data>
+  <data name="RoleCount" xml:space="preserve"><value>Select exactly one role.</value></data>
+  <data name="PasswordBytes" xml:space="preserve"><value>Use at most 72 UTF-8 bytes.</value></data>
+  <data name="InvalidRole" xml:space="preserve"><value>Select a valid role.</value></data>
+</root>

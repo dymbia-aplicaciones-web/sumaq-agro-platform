@@ -13,14 +13,14 @@ internal static class SubscriptionResourceAssembler
             resource.SimulatedOutcome ?? "COMPLETED");
 
     public static PlanResource ToResource(Plan plan) =>
-        new(plan.Code, plan.MonthlyPrice, plan.AnnualPrice, "PEN", plan.RegisteredPlotLimit,
+        new(plan.Code.ToCode(), plan.MonthlyPrice, plan.AnnualPrice, "PEN", plan.RegisteredPlotLimit,
             plan.ProducerLimit, plan.SupervisedPlotLimit);
 
     public static SubscriptionResource ToResource(Subscription subscription) =>
-        new(subscription.Id, subscription.PlanCode, subscription.BillingCycle, subscription.Status,
+        new(subscription.Id, subscription.PlanCode.ToCode(), subscription.BillingCycle.ToCycleName(), subscription.Status.ToString().ToUpperInvariant(),
             subscription.StartDate, subscription.EndDate);
 
     public static PaymentResource ToResource(Payment payment) =>
-        new(payment.Reference, payment.SubscriptionId, payment.PlanCode, payment.BillingCycle,
-            payment.Amount, payment.Currency, payment.Status, payment.AttemptedAt);
+        new(payment.Reference, payment.SubscriptionId, payment.PlanCode.ToCode(), payment.BillingCycle.ToCycleName(),
+            payment.Amount, payment.Currency, payment.Status.ToString().ToUpperInvariant(), payment.AttemptedAt);
 }

@@ -13,8 +13,3 @@ public interface ISubscriptionsRepository
     Task<ISubscriptionTransaction> BeginAccountUpdateAsync(long userId, CancellationToken ct);
     void Add(Payment payment);
 }
-
-public interface ISubscriptionTransaction : IAsyncDisposable
-{
-    Task CommitAsync(CancellationToken ct);
-}

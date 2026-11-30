@@ -1,71 +1,74 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0]
 
-The SumaqAgro RESTful API is currently under development. The Web Application is built with Vue.js, while the backend uses C# and .NET Framework.
+This release consolidates the SumaqAgro backend built with C# 14 and
+ASP.NET Core Web API on .NET 10. The Vue / PrimeVue frontend is maintained
+in a separate repository.
 
 ### Added
 
-- **Project Setup**:
-    - Frontend application developed with Vue.js.
-    - Backend RESTful API developed with C# and ASP.NET Web API on .NET Framework.
-    - Entity Framework for database persistence and MySQL as the relational database.
-    - Application configuration using `Web.config` for database connections and external API credentials.
-    - Multilingual support for English and Spanish.
-    - Project documentation: `CHANGELOG.md`, `CONTRIBUTING.md` and the MIT `LICENSE.md`.
+- **IAM**
+  - Account registration and JWT bearer authentication.
+  - Password hashing with BCrypt.
+  - Password recovery with Brevo email integration.
 
-- **Shared Kernel**:
-    - Generic `Result<T, E>` class for handling successful and failed operations.
-    - `ApplicationError` for standardized error handling.
-    - `AbstractDomainAggregateRoot` for managing domain aggregates.
-    - `AuditableBaseEntity` with `Id`, `CreatedAt` and `UpdatedAt`.
-    - `DomainEventPublisher` for publishing domain events.
-    - Standardized API response models.
-    - Global exception handling for validation and business rule errors.
-    - Response assemblers for consistent HTTP responses.
+- **Profiles**
+  - Producer and agronomist profile management.
+  - Cooperative registration and membership management.
+  - Member invitations and agronomist assignments.
 
-- **Frontend – Vue.js**:
-    - Component-based architecture for reusable interface elements.
-    - Vue Router for application navigation.
-    - Axios for RESTful API communication.
-    - Integration with json-server as a temporary fake API.
-    - Forms and views for agricultural field management.
-    - Form validation and API error handling.
+- **Subscriptions**
+  - Subscription plans and payment management.
+  - Mercado Pago checkout integration.
+  - Optional demo payments for local development.
 
-- **Farming Bounded Context** (Field Management):
-    - `FieldPlot` aggregate with `PlotStatus`.
-    - Commands and queries for field plot management.
-    - Repository interfaces and application services.
-    - RESTful endpoints:
-        - `POST /api/v1/field-plots`
-        - `GET /api/v1/field-plots/{id}`
-    - Business rules preventing duplicate plot names.
-    - Seed plan quota validation with a maximum of 4 plots.
+- **Farming**
+  - Agricultural plot and geographic polygon management.
+  - Soil information and crop campaigns.
+  - Campaign cost ledgers.
+  - Subscription and ownership validation for plot operations.
 
-- **Crop Health Bounded Context**:
-    - Aggregates `PestReport`, `SatelliteObservation`, `AgroclimaticAlert` and `ClimateForecast`.
-    - Commands and queries for crop health monitoring.
-    - Value objects for NDVI/NDWI indexes, percentages, severity levels and statuses.
-    - Entity Framework mappings for database persistence.
+- **Crop**
+  - Pest reports, field inspections and technical prescriptions.
+  - Satellite observations and weather forecasts.
+  - Agroclimatic alerts and regional bulletins.
+  - AgroMonitoring integration and background satellite imports.
+
+- **Certification**
+  - Harvest batch and quality certificate management.
+  - Certificate PDF generation with PDFsharp.
+  - QR code generation with QRCoder.
+  - Public certificate verification and certificate revocation.
+
+- **Shared Infrastructure**
+  - Global exception handling and standardized problem responses.
+  - English and Spanish localization.
+  - Cortex.Mediator command pipelines and domain event handling.
+  - Configurable CORS policy.
+
+- **Development and Deployment**
+  - Interactive API documentation with Scalar and OpenAPI.
+  - Manual HTTP request examples for Rider.
+  - Executable verification project.
+  - Docker image and Docker Compose configuration.
+  - Bounded context documentation and class diagrams.
 
 ### Changed
 
-- **Backend**: Established C# and ASP.NET Web API on .NET Framework as the backend architecture.
-- **Frontend**: Established Vue.js as the frontend framework.
-- **Persistence**: Implemented Entity Framework for database operations.
-- **Configuration**: Standardized backend configuration using `Web.config`.
-- **Farming**: Standardized the bounded context name as `Farming`.
-- **Field Plot**: Aligned the Seed plan quota with the Web Application (4 plots).
-- **Field Plot**: Implemented transaction management through Entity Framework.
-- **API Controllers**: Standardized HTTP responses and error handling.
-
-### Fixed
-
-- **Shared**: Validation exceptions return `400 Bad Request` instead of `500 Internal Server Error`.
-- **API**: Improved handling of invalid requests and business rule violations.
-- **Frontend**: Improved API error handling and form validation in Vue.js components.
+- Standardized the backend on **C# 14 and ASP.NET Core on .NET 10**.
+- Organized the application into six bounded contexts:
+  IAM, Profiles, Subscriptions, Farming, Crop and Certification.
+- Implemented MySQL persistence with Entity Framework Core 10.
+- Standardized configuration through `appsettings.json`,
+  local User Secrets and environment variables.
+- Configured automatic database migrations in Development and
+  optional startup migrations in other environments.
+- Restricted Scalar and OpenAPI endpoints to Development.
+- Updated the README with backend badges, architecture,
+  local setup, configuration and deployment instructions.

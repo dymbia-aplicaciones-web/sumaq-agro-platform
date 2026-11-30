@@ -1,5 +1,3 @@
-using SumaqAgro.Platform.Profiles.Domain.Model.ValueObjects;
-
 namespace SumaqAgro.Platform.Profiles.Domain.Model.Commands;
 
-public sealed record RegisterCooperativeCommand(Ruc Ruc, string Name, string Region, long ManagerId);
+public record RegisterCooperativeCommand(ValueObjects.Ruc Ruc, string Name, string Region, long ManagerUserId, string? InstitutionalEmail = null, string? LegalRepresentative = null, string? HeadquartersAddress = null, string? SwitchboardPhone = null);

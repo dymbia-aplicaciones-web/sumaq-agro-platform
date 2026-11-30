@@ -1,76 +1,62 @@
-using SumaqAgro.Platform.Profiles.Interfaces.Rest.Transform;
-using SumaqAgro.Platform.Profiles.Domain.Model.Queries;
 using Microsoft.AspNetCore.Mvc;
-using System.IdentityModel.Tokens.Jwt;
-using SumaqAgro.Platform.Iam.Interfaces.Acl;
-using System.ComponentModel.DataAnnotations;
-using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
+using Microsoft.Extensions.Localization;
+using SumaqAgro.Platform.Iam.Domain.Model.ValueObjects;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
+using SumaqAgro.Platform.Iam.Infrastructure.Pipeline.Middleware.Extensions;
 using SumaqAgro.Platform.Profiles.Application.CommandServices;
-using SumaqAgro.Platform.Profiles.Interfaces.Rest.Resources;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SumaqAgro.Platform.Profiles.Application.QueryServices;
-using SumaqAgro.Platform.Profiles.Domain.Model.Aggregates;
-using SumaqAgro.Platform.Profiles.Domain.Model.Entities;
-
+using SumaqAgro.Platform.Profiles.Application.Internal.OutboundServices;
+using SumaqAgro.Platform.Profiles.Domain.Model;
+using SumaqAgro.Platform.Profiles.Domain.Model.Queries;
+using SumaqAgro.Platform.Profiles.Interfaces.Rest.Resources;
+using SumaqAgro.Platform.Profiles.Interfaces.Rest.Transform;
+using SumaqAgro.Platform.Shared.Interfaces.Rest.ProblemDetails;
+using SumaqAgro.Platform.Shared.Resources.Errors;
 namespace SumaqAgro.Platform.Profiles.Interfaces.Rest;
-
+[Authorize]
 [ApiController]
 [Route("api/v1/agronomist-assignments")]
-public sealed class AgronomistAssignmentsController(IProfilesCommandService commands, IProfilesQueryService queries, ProblemDetailsFactory problems, IIamAccounts accounts)
-    : ControllerBase
+[Produces("application/json")]
+[Tags("Agronomist Assignments")]
+public class AgronomistAssignmentsController(IAgronomistAssignmentCommandService commands, IAgronomistAssignmentQueryService queries, CooperativeAccess access, IStringLocalizer<ErrorMessages> errors, ProblemDetailsFactory problems) : ControllerBase
 {
-    [HttpGet("{assignmentId:long}")]
-    public async Task<IActionResult> GetById(long assignmentId, CancellationToken ct)
-    {
-        var assignment = await queries.FindAssignmentAsync(assignmentId, ct);
-        return assignment is null ? NotFound() : new JsonResult(ProfilesResourceAssembler.ToResource(assignment));
-    }
+    private IActionResult Missing(ProfilesError code) => ProfilesActionResultAssembler.ToActionResultFromError(this, code, errors, problems);
 
-    [HttpPut("{assignmentId:long}")]
+    [HttpGet("{assignmentId:long}")]
+    [EndpointSummary("Get an agronomist assignment")]
+    [ProducesResponseType(typeof(AgronomistAssignmentResource), 200)]
+    public async Task<IActionResult> Get(long assignmentId, CancellationToken ct)
+    {
+        var a = await queries.Handle(new GetAgronomistAssignmentByIdQuery(assignmentId), ct);
+        return a is null ? Missing(ProfilesError.AgronomistAssignmentNotFound) : Ok(AgronomistAssignmentResourceFromEntityAssembler.ToResourceFromEntity(a));
+    }
+    [HttpGet]
+    [EndpointSummary("Find agronomist assignments")]
+    [ProducesResponseType(typeof(AgronomistAssignmentResource[]), 200)]
+    public async Task<IActionResult> List([FromQuery] long? cooperativeId, [FromQuery] long? producerUserId, [FromQuery] long? agronomistUserId, [FromQuery] long? plotId, CancellationToken ct)
+    {
+        var items = cooperativeId is not null ? await queries.Handle(new GetAgronomistAssignmentsByCooperativeQuery(cooperativeId.Value), ct) : producerUserId is not null ? await queries.Handle(new GetAgronomistAssignmentsByProducerUserIdQuery(producerUserId.Value), ct) : agronomistUserId is not null ? await queries.Handle(new GetAgronomistAssignmentsByAgronomistUserIdQuery(agronomistUserId.Value), ct) : plotId is not null ? await queries.Handle(new GetAgronomistAssignmentsByPlotIdQuery(plotId.Value), ct) : await queries.Handle(new GetAllAgronomistAssignmentsQuery(), ct);
+        return Ok(items.Select(AgronomistAssignmentResourceFromEntityAssembler.ToResourceFromEntity));
+    }
+    [HttpPost]
+    [Authorize(ERoles.CooperativeDirector)]
+    [EndpointSummary("Assign a technical-team agronomist to a member's plot")]
+    [ProducesResponseType(typeof(AgronomistAssignmentResource), 201)]
+    public async Task<IActionResult> Assign(AssignAgronomistToPlotResource resource, CancellationToken ct)
+    {
+        if (!await access.Manages(HttpContext, resource.CooperativeId, ct)) return Missing(ProfilesError.CooperativeNotFound);
+        var result = await commands.Handle(AssignAgronomistToPlotCommandFromResourceAssembler.ToCommandFromResource(resource), ct);
+        return ProfilesActionResultAssembler.ToActionResultFromResult(this, result, errors, problems, value => CreatedResult(AgronomistAssignmentResourceFromEntityAssembler.ToResourceFromEntity(value)));
+    }
+    private IActionResult CreatedResult(object value) => StatusCode(201, value);
+    [HttpPost("{assignmentId:long}/reassignments")]
+    [Authorize(ERoles.CooperativeDirector)]
+    [EndpointSummary("Reassign a plot and preserve assignment history")]
+    [ProducesResponseType(typeof(AgronomistAssignmentResource), 200)]
     public async Task<IActionResult> Reassign(long assignmentId, ReassignAgronomistResource resource, CancellationToken ct)
     {
-        var result = await commands.ReassignAsync(assignmentId, resource.AgronomistUserId, ct);
-        return result.Match<IActionResult>(assignment => new JsonResult(ProfilesResourceAssembler.ToResource(assignment)),
-            error => problems.CreateProblemDetails(HttpContext, error));
+        if (!await access.ManagesAssignment(HttpContext, assignmentId, ct)) return Missing(ProfilesError.AgronomistAssignmentNotFound);
+        var result = await commands.Handle(ReassignAgronomistCommandFromResourceAssembler.ToCommandFromResource(assignmentId, resource), ct);
+        return ProfilesActionResultAssembler.ToActionResultFromResult(this, result, errors, problems, value => Ok(AgronomistAssignmentResourceFromEntityAssembler.ToResourceFromEntity(value)));
     }
-
-    [HttpPost]
-    [ProducesResponseType<AgronomistAssignmentResource>(StatusCodes.Status201Created, "application/json")]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Assign(AssignAgronomistResource resource, CancellationToken cancellationToken)
-    {
-        var assignment = await commands.AssignAsync(ProfilesResourceAssembler.ToCommand(resource), cancellationToken);
-        return assignment.IsFailure ? problems.CreateProblemDetails(HttpContext, assignment.DomainError) : new JsonResult(ProfilesResourceAssembler.ToResource(assignment.Value!)) { StatusCode = StatusCodes.Status201Created };
-    }
-
-    [HttpGet("me")]
-    [ProducesResponseType<AgronomistAssignmentResource[]>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetMine(CancellationToken ct)
-    {
-        var email = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-        if (string.IsNullOrWhiteSpace(email) || await accounts.FindAsync(email, ct) is not { } account)
-            return Unauthorized();
-        if (account.Role != "ROLE_AGRONOMIST")
-            return Forbid();
-
-        var assignments = await queries.ListActiveAssignmentsByAgronomistAsync(account.Id, ct);
-        return Ok(assignments.Select(ProfilesResourceAssembler.ToResource).ToArray());
-    }
-
-    [HttpGet("plot/{plotId:long}")]
-    [ProducesResponseType<AgronomistAssignmentResource>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetByPlot(long plotId, CancellationToken cancellationToken)
-    {
-        var assignment = await queries.FindActiveAssignmentAsync(new GetActiveAssignmentByPlotQuery(plotId), cancellationToken);
-        return assignment is null ? NotFound() : new JsonResult(ProfilesResourceAssembler.ToResource(assignment));
-    }
-
-    [HttpGet]
-    [ProducesResponseType<AgronomistAssignmentResource[]>(StatusCodes.Status200OK, "application/json")]
-    public async Task<IActionResult> GetByCooperative([FromQuery, BindRequired] long cooperativeId,
-        CancellationToken cancellationToken) =>
-        new JsonResult((await queries.ListAssignmentsAsync(new GetAssignmentsByCooperativeQuery(cooperativeId), cancellationToken)).Select(ProfilesResourceAssembler.ToResource).ToArray());
 }
-
-public sealed record ReassignAgronomistResource([param: Range(1, long.MaxValue)] long AgronomistUserId);

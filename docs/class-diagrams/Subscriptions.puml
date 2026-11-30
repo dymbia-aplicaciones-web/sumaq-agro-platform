@@ -1,0 +1,628 @@
+sus back
+
+@startuml
+' Adapted from D:/sumaq-agro-platform-backendweb/SumaqAgro.Platform/Subscriptions
+' Shows the services registered in Program.cs and their main collaborators.
+' Selected members; ct denotes CancellationToken; identifier parameters are long unless otherwise specified.
+set separator none
+hide empty members
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam dpi 110
+scale max 3600*5500
+title SumaqAgro Platform - Subscriptions and Payments - Complete Class Diagram\nC# 14 | ASP.NET Core 10 | Entity Framework Core | MySQL | Mercado Pago
+skinparam class<<aggregate>> {
+  BackgroundColor #E3F2FD
+}
+skinparam class<<entity>> {
+  BackgroundColor #E8F5E9
+}
+skinparam class<<value object>> {
+  BackgroundColor #FFF3E0
+}
+skinparam class<<record>> {
+  BackgroundColor #FFF8E1
+}
+skinparam class<<service>> {
+  BackgroundColor #F3E5F5
+}
+skinparam class<<repository>> {
+  BackgroundColor #FCE4EC
+}
+skinparam class<<adapter>> {
+  BackgroundColor #ECEFF1
+}
+skinparam class<<facade>> {
+  BackgroundColor #E0F7FA
+}
+skinparam class<<controller>> {
+  BackgroundColor #FFFDE7
+}
+
+package "SumaqAgro.Platform.Subscriptions" as P1 {
+  package "Domain" as P2 {
+    package "Model" as P3 {
+      package "Aggregates" as P4 {
+        class "Subscription" as Subscription <<aggregate>> {
+          +Id: SubscriptionId
+          +UserId: long
+          +PlanCode: EPlanCode
+          +BillingCycle: EBillingCycle
+          +StartDate: DateOnly
+          +EndDate: DateOnly
+          +Status: ESubscriptionStatus
+          +Period: SubscriptionPeriod {derived}
+          +CreatedAt: DateTimeOffset?
+          +UpdatedAt: DateTimeOffset?
+          +CancelRenewal(): Subscription
+          +Renew(billingCycle: EBillingCycle, paidOn: DateOnly): Subscription
+        }
+      }
+      package "Entities" as P5 {
+        class "Plan" as Plan <<record>> {
+          +Code: EPlanCode
+          +MonthlyPrice: decimal
+          +AnnualPrice: decimal
+          +RegisteredPlotLimit: int
+          +ProducerLimit: int
+          +SupervisedPlotLimit: int
+          +PriceFor(billingCycle: EBillingCycle): decimal
+        }
+        class "Payment" as Payment <<entity>> {
+          +Reference: string
+          +UserId: long
+          +SubscriptionId: SubscriptionId?
+          +Subscription: Subscription?
+          +PlanCode: EPlanCode
+          +BillingCycle: EBillingCycle
+          +Amount: decimal
+          +Currency: string
+          +Status: EPaymentStatus
+          +AttemptedAt: DateTimeOffset
+          +ProviderPaymentId: string?
+          +IsPending: bool
+          +Complete(subscription, providerPaymentId): Payment
+          +Reject(providerPaymentId): Payment
+        }
+      }
+      package "ValueObjects" as P6 {
+        class "SubscriptionPeriod" as SubscriptionPeriod <<value object>> {
+          +StartDate: DateOnly
+          +EndDate: DateOnly
+          +Covers(day: DateOnly): bool
+          +Renew(paidOn: DateOnly, months: int): SubscriptionPeriod
+        }
+        class "SubscriptionId" as SubscriptionId <<record struct>> {
+          +Value: long
+        }
+        class "PaymentCheckout" as PaymentCheckout <<record>> {
+          +Reference: string
+          +Amount: decimal
+          +Currency: string
+          +CheckoutUrl: Uri
+          +SandboxCheckoutUrl: Uri?
+        }
+        enum "EPlanCode" as EPlanCode <<enum>> {
+          Seed
+          CooperativePro
+          TechnicalAdvisor
+        }
+        enum "EBillingCycle" as EBillingCycle <<enum>> {
+          Monthly
+          Annual
+        }
+        enum "EPaymentStatus" as EPaymentStatus <<enum>> {
+          Pending
+          Completed
+          Rejected
+        }
+        enum "ESubscriptionStatus" as ESubscriptionStatus <<enum>> {
+          Active
+          Cancelled
+          Expired
+        }
+        class "PlanCodeExtensions" as PlanCodeExtensions <<utility>> {
+          +{static} ToCode(planCode: EPlanCode): string
+          +{static} ToPlanCode(code: string?): EPlanCode?
+          +{static} ToAllowedRoleName(planCode: EPlanCode): string
+        }
+        class "BillingCycleExtensions" as BillingCycleExtensions <<utility>> {
+          +{static} ToCycleName(billingCycle: EBillingCycle): string
+          +{static} ToMonths(billingCycle: EBillingCycle): int
+          +{static} ToBillingCycle(cycleName: string?): EBillingCycle?
+        }
+      }
+      package "Commands" as P7 {
+        class "CancelSubscriptionCommand" as CancelSubscriptionCommand <<record>> {
+          +UserId: long
+        }
+        class "ConfirmPaymentCommand" as ConfirmPaymentCommand <<record>> {
+          +ProviderPaymentId: string
+          +RequestedByUserId: long?
+        }
+        class "PaymentCommand" as PaymentCommand <<record>> {
+          +UserId: long
+          +SelectedPlan: EPlanCode
+          +BillingCycle: EBillingCycle
+          +SimulatedOutcome: EPaymentStatus
+        }
+        class "SeedPlansCommand" as SeedPlansCommand <<record>>
+        class "StartPaymentCheckoutCommand" as StartPaymentCheckoutCommand <<record>> {
+          +UserId: long
+          +SelectedPlan: EPlanCode
+          +BillingCycle: EBillingCycle
+        }
+      }
+      package "Queries" as P8 {
+        class "GetAllPlansQuery" as GetAllPlansQuery <<record>>
+        class "GetSubscriptionByUserIdQuery" as GetSubscriptionByUserIdQuery <<record>> {
+          +UserId: long
+        }
+        class "GetPaymentsByUserIdQuery" as GetPaymentsByUserIdQuery <<record>> {
+          +UserId: long
+        }
+      }
+    }
+    package "Repositories" as P9 {
+      interface "IPlanRepository" as IPlanRepository <<repository>> {
+        +FindByCodeAsync(code: EPlanCode, ct): Task<Plan?>
+        +ExistsByCodeAsync(code: EPlanCode, ct): Task<bool>
+      }
+      interface "ISubscriptionRepository" as ISubscriptionRepository <<repository>> {
+        +FindByUserIdAsync(userId, ct): Task<Subscription?>
+        +FindTrackedByUserIdAsync(userId, ct): Task<Subscription?>
+        +BeginAccountUpdateAsync(userId, ct): Task<ISubscriptionTransaction>
+      }
+      interface "IPaymentRepository" as IPaymentRepository <<repository>> {
+        +FindByReferenceForUpdateAsync(reference, ct): Task<Payment?>
+        +FindByUserIdAsync(userId, ct): Task<IEnumerable<Payment>>
+        +FindByReferenceAsync(reference, ct): Task<Payment?>
+      }
+      interface "ISubscriptionTransaction" as ISubscriptionTransaction <<transaction>> {
+        +CommitAsync(ct): Task
+        +DisposeAsync(): ValueTask
+      }
+    }
+  }
+  package "Application" as P10 {
+    package "CommandServices" as P11 {
+      interface "IPlanCommandService" as IPlanCommandService <<service>> {
+        +Handle(command: SeedPlansCommand, ct): Task<Result>
+      }
+      interface "ISubscriptionCommandService" as ISubscriptionCommandService <<service>> {
+        +Handle(command: CancelSubscriptionCommand, ct): Task<Result<Subscription>>
+        +Handle(command: PaymentCommand, ct): Task<Result<Payment>>
+        +Handle(command: StartPaymentCheckoutCommand, ct): Task<Result<PaymentCheckout>>
+        +Handle(command: ConfirmPaymentCommand, ct): Task<Result<Payment>>
+      }
+    }
+    package "Internal" as P12 {
+      package "CommandServices" as P13 {
+        class "PlanCommandService" as PlanCommandService <<service>> {
+          +Handle(command: SeedPlansCommand, ct): Task<Result>
+        }
+        class "SubscriptionCommandService" as SubscriptionCommandService <<service>> {
+          +Handle(command: CancelSubscriptionCommand, ct): Task<Result<Subscription>>
+          +Handle(command: PaymentCommand, ct): Task<Result<Payment>>
+          +Handle(command: StartPaymentCheckoutCommand, ct): Task<Result<PaymentCheckout>>
+          +Handle(command: ConfirmPaymentCommand, ct): Task<Result<Payment>>
+        }
+      }
+      package "QueryServices" as P14 {
+        class "PlanQueryService" as PlanQueryService <<service>> {
+          +Handle(query: GetAllPlansQuery, ct): Task<IEnumerable<Plan>>
+        }
+        class "SubscriptionQueryService" as SubscriptionQueryService <<service>> {
+          +Handle(query: GetSubscriptionByUserIdQuery, ct): Task<Subscription?>
+        }
+        class "PaymentQueryService" as PaymentQueryService <<service>> {
+          +Handle(query: GetPaymentsByUserIdQuery, ct): Task<IEnumerable<Payment>>
+        }
+      }
+      package "OutboundServices" as P15 {
+        interface "IPaymentGateway" as IPaymentGateway <<port>> {
+          +CreateCheckout(request: CheckoutRequest, ct): Task<CheckoutSession>
+          +FindPayment(providerPaymentId: string, ct): Task<ProviderPayment?>
+        }
+        class "CheckoutRequest" as CheckoutRequest <<record>> {
+          +Reference: string
+          +Title: string
+          +Amount: decimal
+          +Currency: string
+        }
+        class "CheckoutSession" as CheckoutSession <<record>> {
+          +ProviderCheckoutId: string
+          +CheckoutUrl: Uri
+          +SandboxCheckoutUrl: Uri?
+        }
+        class "ProviderPayment" as ProviderPayment <<record>> {
+          +ProviderPaymentId: string
+          +Reference: string?
+          +Status: EProviderPaymentStatus
+          +Amount: decimal?
+          +Currency: string?
+        }
+        enum "EProviderPaymentStatus" as EProviderPaymentStatus <<enum>> {
+          Approved
+          Pending
+          Rejected
+        }
+      }
+      package "EventHandlers" as P16 {
+        class "PlanCatalogReadyEventHandler" as PlanCatalogReadyEventHandler <<hosted service>> {
+          +StartAsync(ct): Task
+          +StopAsync(ct): Task
+        }
+      }
+    }
+    package "QueryServices" as P17 {
+      interface "IPlanQueryService" as IPlanQueryService <<service>> {
+        +Handle(query: GetAllPlansQuery, ct): Task<IEnumerable<Plan>>
+      }
+      interface "ISubscriptionQueryService" as ISubscriptionQueryService <<service>> {
+        +Handle(query: GetSubscriptionByUserIdQuery, ct): Task<Subscription?>
+      }
+      interface "IPaymentQueryService" as IPaymentQueryService <<service>> {
+        +Handle(query: GetPaymentsByUserIdQuery, ct): Task<IEnumerable<Payment>>
+      }
+    }
+    package "Acl" as P18 {
+      package "SubscriptionsContextFacade" as P19 {
+        class "AccountLock" as AccountLock <<adapter>> {
+          +CommitAsync(ct): Task
+          +DisposeAsync(): ValueTask
+        }
+      }
+      class "SubscriptionsContextFacade" as SubscriptionsContextFacade <<facade>> {
+        +FetchCurrentSeedPlotLimit(userId, ct): Task<int?>
+        +FetchCurrentCooperativePlotLimit(userId, ct): Task<int?>
+        +FetchCurrentMemberLimit(userId, ct): Task<int?>
+        +FetchCurrentPlotLimit(userId, ct): Task<int?>
+        +LockAccount(userId, ct): Task<ISubscriptionAccountLock>
+      }
+    }
+  }
+  package "Interfaces" as P20 {
+    package "Acl" as P21 {
+      interface "ISubscriptionAccountLock" as IAccountLock <<lock>> {
+        +CommitAsync(ct): Task
+        +DisposeAsync(): ValueTask
+      }
+      interface "ISubscriptionsContextFacade" as ISubscriptionsContextFacade <<facade>> {
+        +FetchCurrentSeedPlotLimit(userId, ct): Task<int?>
+        +FetchCurrentCooperativePlotLimit(userId, ct): Task<int?>
+        +FetchCurrentMemberLimit(userId, ct): Task<int?>
+        +FetchCurrentPlotLimit(userId, ct): Task<int?>
+        +LockAccount(userId, ct): Task<ISubscriptionAccountLock>
+      }
+    }
+    package "Rest" as P22 {
+      package "Resources" as P23 {
+        class "CheckoutResource" as CheckoutResource <<record>> {
+          +PlanCode: string
+          +BillingCycle: string
+          +SimulatedOutcome: string?
+        }
+        class "ConfirmPaymentResource" as ConfirmPaymentResource <<record>> {
+          +PaymentId: string
+        }
+        class "PaymentCheckoutResource" as PaymentCheckoutResource <<record>> {
+          +Reference: string
+          +Amount: decimal
+          +Currency: string
+          +CheckoutUrl: string
+          +SandboxCheckoutUrl: string?
+        }
+        class "PaymentResource" as PaymentResource <<record>> {
+          +Reference: string
+          +SubscriptionId: long?
+          +PlanCode: string
+          +BillingCycle: string
+          +Amount: decimal
+          +Currency: string
+          +Status: string
+          +AttemptedAt: DateTimeOffset
+        }
+        class "PlanResource" as PlanResource <<record>> {
+          +Code: string
+          +MonthlyPrice: decimal
+          +AnnualPrice: decimal
+          +Currency: string
+          +RegisteredPlotLimit: int
+          +ProducerLimit: int
+          +SupervisedPlotLimit: int
+        }
+        class "StartPaymentCheckoutResource" as StartPaymentCheckoutResource <<record>> {
+          +PlanCode: string
+          +BillingCycle: string
+        }
+        class "SubscriptionResource" as SubscriptionResource <<record>> {
+          +Id: long
+          +PlanCode: string
+          +BillingCycle: string
+          +Status: string
+          +StartDate: DateOnly
+          +EndDate: DateOnly
+        }
+      }
+      package "Transform" as P24 {
+        class "PaymentCommandFromResourceAssembler" as PaymentCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(userId, resource): PaymentCommand
+        }
+        class "StartPaymentCheckoutCommandFromResourceAssembler" as StartPaymentCheckoutCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(userId, resource): StartPaymentCheckoutCommand
+        }
+        class "ConfirmPaymentCommandFromResourceAssembler" as ConfirmPaymentCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(resource, requestedByUserId): ConfirmPaymentCommand
+        }
+        class "PaymentResourceFromEntityAssembler" as PaymentResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: Payment): PaymentResource
+        }
+        class "PlanResourceFromEntityAssembler" as PlanResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: Plan): PlanResource
+        }
+        class "SubscriptionResourceFromEntityAssembler" as SubscriptionResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: Subscription): SubscriptionResource
+        }
+        class "PaymentCheckoutResourceFromEntityAssembler" as PaymentCheckoutResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(entity: PaymentCheckout): PaymentCheckoutResource
+        }
+        class "SubscriptionsActionResultAssembler" as SubscriptionsActionResultAssembler <<assembler>> {
+          +{static} ToActionResultFromResult<TValue>(controller, result, errorLocalizer, problemDetailsFactory, successAction): IActionResult
+          +{static} ToActionResultFromError(controller, error, errorLocalizer, problemDetailsFactory): IActionResult
+        }
+      }
+      class "PlansController" as PlansController <<controller>> {
+        +GetAllPlans(ct): Task<IActionResult>
+      }
+      class "SubscriptionsController" as SubscriptionsController <<controller>> {
+        +GetMySubscription(ct): Task<IActionResult>
+        +CancelMySubscription(ct): Task<IActionResult>
+      }
+      class "SubscriptionPaymentsController" as SubscriptionPaymentsController <<controller>> {
+        +GetMyPayments(ct): Task<IActionResult>
+      }
+      class "PaymentCheckoutsController" as PaymentCheckoutsController <<controller>> {
+        +StartPaymentCheckout(resource: StartPaymentCheckoutResource, ct): Task<IActionResult>
+      }
+      class "PaymentConfirmationsController" as PaymentConfirmationsController <<controller>> {
+        +ConfirmPayment(resource: ConfirmPaymentResource, ct): Task<IActionResult>
+      }
+      class "PaymentNotificationsController" as PaymentNotificationsController <<controller>> {
+        +ReceiveNotification(type, topic, id, dataId, body: JsonElement?, ct): Task<IActionResult>
+      }
+      class "DemoPaymentsController" as DemoPaymentsController <<controller>> {
+        +Checkout(resource: CheckoutResource, ct): Task<IActionResult>
+      }
+      class "PlanSelectionAccess" as PlanSelectionAccess <<access control>> {
+        +{static} CanSelect(account: User, planCode: string): bool
+      }
+    }
+  }
+  package "Infrastructure" as P25 {
+    package "Payments" as P26 {
+      package "MercadoPago" as P27 {
+        package "Services" as P28 {
+          class "MercadoPagoPaymentGateway" as MercadoPagoPaymentGateway <<adapter>> {
+            +CreateCheckout(checkout: CheckoutRequest, ct): Task<CheckoutSession>
+            +FindPayment(providerPaymentId: string, ct): Task<ProviderPayment?>
+          }
+        }
+        package "Configuration" as P29 {
+          class "MercadoPagoSettings" as MercadoPagoSettings <<configuration>> {
+            +BaseUrl: string
+            +AccessToken: string
+            +ReturnUrl: string
+            +NotificationUrl: string
+          }
+        }
+      }
+    }
+    package "Persistence" as P30 {
+      package "EntityFrameworkCore" as P31 {
+        package "Repositories" as P32 {
+          package "SubscriptionRepository" as P33 {
+            class "SubscriptionTransaction" as SubscriptionTransaction <<transaction>> {
+              +CommitAsync(ct): Task
+              +DisposeAsync(): ValueTask
+            }
+          }
+          class "PlanRepository" as PlanRepository <<adapter>> {
+            +FindByCodeAsync(code: EPlanCode, ct): Task<Plan?>
+            +ExistsByCodeAsync(code: EPlanCode, ct): Task<bool>
+          }
+          class "SubscriptionRepository" as SubscriptionRepository <<adapter>> {
+            +FindByUserIdAsync(userId, ct): Task<Subscription?>
+            +FindTrackedByUserIdAsync(userId, ct): Task<Subscription?>
+            +BeginAccountUpdateAsync(userId, ct): Task<ISubscriptionTransaction>
+          }
+          class "PaymentRepository" as PaymentRepository <<adapter>> {
+            +FindByReferenceForUpdateAsync(reference, ct): Task<Payment?>
+            +FindByUserIdAsync(userId, ct): Task<IEnumerable<Payment>>
+            +FindByReferenceAsync(reference, ct): Task<Payment?>
+          }
+        }
+        package "Configuration" as P34 {
+          package "Extensions" as P35 {
+            class "ModelBuilderExtensions" as ModelBuilderExtensions <<configuration>> {
+              +{static} ApplySubscriptionsConfiguration(builder: ModelBuilder): void
+            }
+          }
+        }
+      }
+    }
+    package "Interfaces" as P36 {
+      package "AspNetCore" as P37 {
+        package "Configuration" as P38 {
+          class "DemoPaymentsConvention" as DemoPaymentsConvention <<configuration>> {
+            +Apply(application: ApplicationModel): void
+          }
+        }
+      }
+    }
+  }
+}
+package "Referenced elements" as P39 {
+  package "Shared" as P40 {
+    class "BaseRepository<Plan>" as BasePlanRepo <<base repository>>
+    interface "IBaseRepository<Plan>" as IBasePlanRepo <<repository>>
+    class "BaseRepository<Subscription>" as BaseSubscriptionRepo <<base repository>>
+    interface "IBaseRepository<Subscription>" as IBaseSubscriptionRepo <<repository>>
+    class "BaseRepository<Payment>" as BasePaymentRepo <<base repository>>
+    interface "IBaseRepository<Payment>" as IBasePaymentRepo <<repository>>
+    abstract class "AggregateRoot" as AggregateRoot <<base aggregate>>
+    interface "IAuditableEntity" as IAuditableEntity <<audit>>
+    interface "IUnitOfWork" as IUnitOfWork <<unit of work>>
+    interface "IAfterCommitActions" as IAfterCommitActions <<after commit>>
+    class "AppDbContext" as AppDbContext <<EF Core>>
+    class "ProblemDetailsFactory" as ProblemDetailsFactory <<Problem Details>>
+  }
+  package "Microsoft.Extensions.Hosting" as P41 {
+    interface "IHostedService" as IHostedService <<hosted service>>
+  }
+  package "System.Net.Http" as P42 {
+    class "HttpClient" as HttpClient <<HTTP client>>
+  }
+  package "Iam" as P43 {
+    class "User" as User <<IAM aggregate>>
+  }
+}
+
+PlanCommandService ..|> IPlanCommandService
+SubscriptionCommandService ..|> ISubscriptionCommandService
+PlanQueryService ..|> IPlanQueryService
+SubscriptionQueryService ..|> ISubscriptionQueryService
+PaymentQueryService ..|> IPaymentQueryService
+AccountLock ..|> IAccountLock
+AccountLock --> ISubscriptionTransaction
+SubscriptionsContextFacade ..> AccountLock : creates
+IPlanRepository --|> IBasePlanRepo
+PlanRepository --|> BasePlanRepo
+PlanRepository ..|> IPlanRepository
+IPlanRepository ..> Plan : persists
+PlanRepository --> AppDbContext
+ISubscriptionRepository --|> IBaseSubscriptionRepo
+SubscriptionRepository --|> BaseSubscriptionRepo
+SubscriptionRepository ..|> ISubscriptionRepository
+ISubscriptionRepository ..> Subscription : persists
+SubscriptionRepository --> AppDbContext
+IPaymentRepository --|> IBasePaymentRepo
+PaymentRepository --|> BasePaymentRepo
+PaymentRepository ..|> IPaymentRepository
+IPaymentRepository ..> Payment : persists
+PaymentRepository --> AppDbContext
+SubscriptionRepository ..> SubscriptionTransaction : creates
+SubscriptionTransaction ..|> ISubscriptionTransaction
+SubscriptionTransaction --> IAfterCommitActions
+ModelBuilderExtensions ..> Plan : maps
+ModelBuilderExtensions ..> Subscription : maps
+ModelBuilderExtensions ..> Payment : maps
+PlansController --> IPlanQueryService
+SubscriptionsController --> ISubscriptionCommandService
+SubscriptionsController --> ISubscriptionQueryService
+SubscriptionPaymentsController --> IPaymentQueryService
+PaymentCheckoutsController --> ISubscriptionCommandService
+PaymentConfirmationsController --> ISubscriptionCommandService
+PaymentNotificationsController --> ISubscriptionCommandService
+DemoPaymentsController --> ISubscriptionCommandService
+PaymentCheckoutsController --> PlanSelectionAccess
+DemoPaymentsController --> PlanSelectionAccess
+PaymentCommandFromResourceAssembler ..> CheckoutResource : reads
+PaymentCommandFromResourceAssembler ..> PaymentCommand : builds
+DemoPaymentsController --> PaymentCommandFromResourceAssembler
+StartPaymentCheckoutCommandFromResourceAssembler ..> StartPaymentCheckoutResource : reads
+StartPaymentCheckoutCommandFromResourceAssembler ..> StartPaymentCheckoutCommand : builds
+PaymentCheckoutsController --> StartPaymentCheckoutCommandFromResourceAssembler
+ConfirmPaymentCommandFromResourceAssembler ..> ConfirmPaymentResource : reads
+ConfirmPaymentCommandFromResourceAssembler ..> ConfirmPaymentCommand : builds
+PaymentConfirmationsController --> ConfirmPaymentCommandFromResourceAssembler
+PaymentResourceFromEntityAssembler ..> Payment : reads
+PaymentResourceFromEntityAssembler ..> PaymentResource : builds
+DemoPaymentsController --> PaymentResourceFromEntityAssembler
+PaymentConfirmationsController --> PaymentResourceFromEntityAssembler
+SubscriptionPaymentsController --> PaymentResourceFromEntityAssembler
+PlanResourceFromEntityAssembler ..> Plan : reads
+PlanResourceFromEntityAssembler ..> PlanResource : builds
+PlansController --> PlanResourceFromEntityAssembler
+SubscriptionResourceFromEntityAssembler ..> Subscription : reads
+SubscriptionResourceFromEntityAssembler ..> SubscriptionResource : builds
+SubscriptionsController --> SubscriptionResourceFromEntityAssembler
+PaymentCheckoutResourceFromEntityAssembler ..> PaymentCheckout : reads
+PaymentCheckoutResourceFromEntityAssembler ..> PaymentCheckoutResource : builds
+PaymentCheckoutsController --> PaymentCheckoutResourceFromEntityAssembler
+DemoPaymentsController --> SubscriptionsActionResultAssembler
+PaymentCheckoutsController --> SubscriptionsActionResultAssembler
+PaymentConfirmationsController --> SubscriptionsActionResultAssembler
+SubscriptionsController --> SubscriptionsActionResultAssembler
+Subscription --|> AggregateRoot
+Subscription ..|> IAuditableEntity
+Subscription *-- SubscriptionId : Id
+Subscription --> SubscriptionPeriod : derived from dates
+Payment --> Subscription : optional association
+Subscription --> EPlanCode
+Subscription --> EBillingCycle
+Subscription --> ESubscriptionStatus
+Plan --> EPlanCode
+Payment --> EPlanCode
+Payment --> EBillingCycle
+Payment --> EPaymentStatus
+PaymentCommand --> EPlanCode
+PaymentCommand --> EBillingCycle
+PaymentCommand --> EPaymentStatus
+StartPaymentCheckoutCommand --> EPlanCode
+StartPaymentCheckoutCommand --> EBillingCycle
+PlanCodeExtensions --> EPlanCode
+BillingCycleExtensions --> EBillingCycle
+SubscriptionCommandService --> ISubscriptionRepository
+SubscriptionCommandService --> IPlanRepository
+SubscriptionCommandService --> IPaymentRepository
+SubscriptionCommandService --> IPaymentGateway
+SubscriptionCommandService --> IUnitOfWork
+SubscriptionCommandService ..> CancelSubscriptionCommand : handles
+SubscriptionCommandService ..> PaymentCommand : handles
+SubscriptionCommandService ..> StartPaymentCheckoutCommand : handles
+SubscriptionCommandService ..> ConfirmPaymentCommand : handles
+PlanCommandService ..> SeedPlansCommand : handles
+PlanCommandService --> IPlanRepository
+PlanCommandService --> IUnitOfWork
+PlanQueryService --> IPlanRepository
+PlanQueryService ..> GetAllPlansQuery : handles
+SubscriptionQueryService --> ISubscriptionRepository
+SubscriptionQueryService ..> GetSubscriptionByUserIdQuery : handles
+PaymentQueryService --> IPaymentRepository
+PaymentQueryService ..> GetPaymentsByUserIdQuery : handles
+PlanCatalogReadyEventHandler ..|> IHostedService
+PlanCatalogReadyEventHandler --> IPlanCommandService : seeds catalog
+IPaymentGateway ..> CheckoutRequest
+IPaymentGateway ..> CheckoutSession
+IPaymentGateway ..> ProviderPayment
+ProviderPayment --> EProviderPaymentStatus
+MercadoPagoPaymentGateway ..|> IPaymentGateway
+MercadoPagoPaymentGateway --> HttpClient
+MercadoPagoPaymentGateway --> MercadoPagoSettings
+SubscriptionsContextFacade ..|> ISubscriptionsContextFacade
+SubscriptionsContextFacade --> ISubscriptionQueryService
+SubscriptionsContextFacade --> IPlanQueryService
+SubscriptionsContextFacade --> ISubscriptionRepository
+ISubscriptionsContextFacade --> IAccountLock
+DemoPaymentsConvention ..> DemoPaymentsController : removes when disabled
+PlanSelectionAccess --> User
+PlanSelectionAccess --> PlanCodeExtensions
+SubscriptionsActionResultAssembler --> ProblemDetailsFactory
+PaymentNotificationsController ..> ConfirmPaymentCommand : creates
+note right of Subscription
+  Period is computed from StartDate and EndDate.
+  EF Core ignores the Period property.
+end note
+note right of SubscriptionCommandService
+  Confirmation re-reads the payment from the gateway.
+  Matches the local reference; checks requested user
+  when provided, amount and currency before approval.
+end note
+note right of DemoPaymentsController
+  Requires Subscriptions:DemoPayments:Enabled=true.
+  DemoPaymentsConvention removes it when disabled.
+end note
+@enduml

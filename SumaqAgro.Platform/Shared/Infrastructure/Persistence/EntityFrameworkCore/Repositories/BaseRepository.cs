@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using SumaqAgro.Platform.Shared.Domain.Repositories;
 using SumaqAgro.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +37,7 @@ public class BaseRepository<TEntity> : IBaseRepository<TEntity> where TEntity : 
     // inheritedDoc
     public async Task<TEntity?> FindByIdAsync(long id, CancellationToken cancellationToken = default)
     {
-        return await Context.Set<TEntity>().FindAsync(new object[] { id }, cancellationToken);
+        return await Context.Set<TEntity>().FindAsync(new object[] { ConvertId(id) }, cancellationToken);
     }
 
     // inheritedDoc
@@ -43,7 +45,7 @@ public class BaseRepository<TEntity> : IBaseRepository<TEntity> where TEntity : 
     {
         return await Context.Set<TEntity>()
             .AsNoTracking()
-            .FirstOrDefaultAsync(e => EF.Property<long>(e, "Id") == id, cancellationToken);
+            .FirstOrDefaultAsync(IdPredicate(id), cancellationToken);
     }
 
     // inheritedDoc
@@ -70,5 +72,21 @@ public class BaseRepository<TEntity> : IBaseRepository<TEntity> where TEntity : 
         return await Context.Set<TEntity>()
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+    }
+
+    private object ConvertId(long id)
+    {
+        var property = Context.Model.FindEntityType(typeof(TEntity))!.FindPrimaryKey()!.Properties.Single();
+        return property.GetTypeMapping().Converter?.ConvertFromProvider(id) ?? id;
+    }
+
+    private Expression<Func<TEntity, bool>> IdPredicate(long id)
+    {
+        var property = Context.Model.FindEntityType(typeof(TEntity))!.FindPrimaryKey()!.Properties.Single();
+        var entity = Expression.Parameter(typeof(TEntity), "entity");
+        var key = Expression.Call(typeof(EF), nameof(EF.Property), [property.ClrType], entity,
+            Expression.Constant(property.Name));
+        return Expression.Lambda<Func<TEntity, bool>>(
+            Expression.Equal(key, Expression.Constant(ConvertId(id), property.ClrType)), entity);
     }
 }

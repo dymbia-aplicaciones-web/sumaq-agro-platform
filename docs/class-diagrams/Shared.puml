@@ -1,0 +1,231 @@
+back shared
+
+@startuml
+set separator none
+hide empty members
+scale max 1600*3000
+title
+  <b>SumaqAgro Platform - Shared Kernel</b>
+  <i>Architecture: Modular Monolith with Layered DDD</i>
+  <i>C# 14 | ASP.NET Core 10 | EF Core | MySQL | Cortex.Mediator | Brevo</i>
+end title
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 5
+skinparam dpi 120
+left to right direction
+package "SumaqAgro" as BackPackage17 {
+  package "Platform" as BackPackage16 {
+    package "Shared" as BackPackage15 {
+      package "Infrastructure" as BackInfra {
+        package "Persistence" as BackPackage2 {
+          package "EntityFrameworkCore" as BackPackage1 {
+            class AppDbContext {
+              #ConfigureConventions(configuration): void
+              #OnConfiguring(optionsBuilder): void
+              #OnModelCreating(modelBuilder): void
+            }
+            class "BaseRepository<TEntity>" as BaseRepository {
+              #Context: AppDbContext
+            }
+            class UnitOfWork {
+              +CompleteAsync(ct): Task
+            }
+            class DispatchDomainEventsInterceptor {
+              +SavingChanges(eventData, result)
+              +SavingChangesAsync(eventData, result, ct)
+              -DispatchDomainEvents(context, ct): Task
+            }
+            class AuditableEntityInterceptor {
+              +SavingChanges(eventData, result)
+              +SavingChangesAsync(eventData, result, ct)
+            }
+            class AfterCommitActions {
+              +Enqueue(action): void
+              +ExecuteAsync(ct): Task
+              +Discard(): void
+            }
+          }
+        }
+        package "Email" as BackPackage3 {
+          class DisabledEmailSender {
+            +IsEnabled: bool
+            +SendAsync(recipientEmail, subject, htmlContent, ct): Task
+          }
+          class BrevoEmailSender {
+            -_client: HttpClient
+            -_settings: BrevoSettings
+            +IsEnabled: bool
+            +SendAsync(recipientEmail, subject, htmlContent, ct): Task
+          }
+          class EmailNotificationSettings {
+            +Enabled: bool
+            +Brevo: BrevoSettings
+          }
+          class BrevoSettings {
+            +ApiKey: string
+            +SenderEmail: string
+            +SenderName: string
+          }
+        }
+        package "Interfaces" as BackPackage6 {
+          package "AspNetCore" as BackPackage5 {
+            package "OpenApi" as BackPackage4 {
+              class BearerSecuritySchemeTransformer
+              class BearerOperationTransformer
+            }
+          }
+        }
+        package "Pipeline" as BackPackage8 {
+          package "Middleware" as BackPackage7 {
+            class GlobalExceptionHandler {
+              +TryHandleAsync(httpContext, exception, cancellationToken)
+            }
+          }
+        }
+      }
+      package "Domain" as BackDomain {
+        package "Model" as BackPackage9 {
+          interface IAggregateRoot {
+            +DomainEvents: IReadOnlyCollection
+            +ClearDomainEvents(): void
+          }
+          abstract class AggregateRoot {
+            -_domainEvents: List
+            +DomainEvents: IReadOnlyCollection
+            #AddDomainEvent(domainEvent: IEvent): void
+            +ClearDomainEvents(): void
+          }
+          interface IEvent
+          interface IAuditableEntity {
+            +CreatedAt: DateTimeOffset?
+            +UpdatedAt: DateTimeOffset?
+          }
+          class Error <<Record>> {
+            +Code: string
+            +Message: string
+            +Type: EErrorType
+            +{static} NotFound(code, message): Error
+            +{static} Conflict(code, message): Error
+            +{static} Validation(code, message): Error
+            +{static} Failure(code, message): Error
+            +{static} Unauthorized(code, message): Error
+            +{static} Forbidden(code, message): Error
+            +{static} Unexpected(code, message): Error
+          }
+          enum EErrorType {
+            Failure
+            Validation
+            NotFound
+            Conflict
+            Unauthorized
+            Forbidden
+            Unexpected
+          }
+        }
+        package "Repositories" as BackPackage10 {
+          interface "IBaseRepository<TEntity>" as RepositoryPort {
+            +AddAsync(entity, ct): Task
+            +FindByIdAsync(id, ct): Task
+            +FindByIdAsNoTrackingAsync(id, ct): Task
+            +Update(entity): void
+            +Remove(entity): void
+            +ListAsync(ct): Task
+            +ListAsNoTrackingAsync(ct): Task
+          }
+          interface IUnitOfWork {
+            +CompleteAsync(ct): Task
+          }
+        }
+      }
+      package "Interfaces" as BackRest {
+        package "Rest" as BackPackage13 {
+          abstract class ResultController {
+            #Respond(result, status): IActionResult
+            #Found(value, code): IActionResult
+          }
+          class ProblemDetailsFactory {
+            +CreateProblemDetails(controller, statusCode, errorEnum, detailMessage): IActionResult
+            +CreateProblemDetails(controller, statusCode, titleKey, detailKey, detailArgs): IActionResult
+            +CreateProblemDetails(context, error: Error): ObjectResult
+          }
+          class MessageResource <<Record>> {
+            +Message: string
+          }
+        }
+      }
+      package "Application" as BackApplication {
+        package "Model" as BackPackage11 {
+          class "Result<T>" as GenericResult {
+            +IsSuccess: bool
+            +IsFailure: bool
+            +Value: T?
+            +Message: string
+            +Error: Enum?
+            +DomainError: Error
+            +{static} Success(value: T): Result<T>
+            +{static} Failure(error): Result<T>
+            +Match(onSuccess, onFailure): TResult
+          }
+          class Result {
+            +{static} Success(): Result
+            +{static} Failure(error): Result
+          }
+        }
+        package "Internal" as BackPackage12 {
+          interface IEmailSender {
+            +IsEnabled: bool
+            +SendAsync(recipientEmail, subject, htmlContent, ct): Task
+          }
+          interface IAfterCommitActions {
+            +Enqueue(action): void
+            +ExecuteAsync(ct): Task
+            +Discard(): void
+          }
+          interface "IEventHandler<TEvent>" as EventHandler
+        }
+      }
+      package "Resources" as BackPackage14 {
+        class CommonMessages
+        class ErrorMessages
+      }
+      BackRest -[hidden]down-> BackDomain
+      BackDomain -[hidden]down-> BackInfra
+      BackApplication -[hidden]right-> BackRest
+    }
+  }
+}
+
+AggregateRoot ..|> IAggregateRoot
+AggregateRoot o-- IEvent : records
+Error --> EErrorType
+GenericResult --> Error : DomainError
+Result --|> GenericResult : Result<object>
+
+BaseRepository ..|> RepositoryPort
+BaseRepository --> AppDbContext : uses
+UnitOfWork ..|> IUnitOfWork
+UnitOfWork --> AppDbContext : saves changes
+UnitOfWork --> IAfterCommitActions : executes or discards
+AfterCommitActions ..|> IAfterCommitActions
+DispatchDomainEventsInterceptor ..> IAggregateRoot : reads and clears events
+DispatchDomainEventsInterceptor ..> EventHandler : via Cortex.Mediator
+AuditableEntityInterceptor ..> IAuditableEntity : updates timestamps
+AppDbContext ..> AuditableEntityInterceptor : registers
+
+DisabledEmailSender ..|> IEmailSender
+BrevoEmailSender ..|> IEmailSender
+BrevoEmailSender --> BrevoSettings
+BrevoEmailSender ..> EmailNotificationSettings
+EmailNotificationSettings --> BrevoSettings
+
+ResultController --> ProblemDetailsFactory
+ResultController ..> GenericResult
+ProblemDetailsFactory ..> Error
+ProblemDetailsFactory ..> CommonMessages
+ProblemDetailsFactory ..> ErrorMessages
+GlobalExceptionHandler ..> CommonMessages
+GlobalExceptionHandler ..> ErrorMessages
+
+@enduml
