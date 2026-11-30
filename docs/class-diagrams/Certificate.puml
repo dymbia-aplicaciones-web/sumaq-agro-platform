@@ -1,0 +1,779 @@
+certificate back
+
+         @startuml
+' Adapted from D:/sumaq-agro-platform-backendweb/SumaqAgro.Platform/Certification
+' Selected public members and internal result helpers. CancellationToken parameters omitted.
+set separator none
+hide empty members
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam dpi 110
+scale max 5000*8000
+title SumaqAgro Platform - Harvest Certification - Complete Diagram\nC# 14 | ASP.NET Core 10 | Entity Framework Core | MySQL | PDFsharp | QRCoder
+
+skinparam class<<aggregate>> {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+}
+skinparam class<<controller>> {
+  BackgroundColor #FFFDE7
+  BorderColor #C8A600
+}
+skinparam class<<service>> {
+  BackgroundColor #F3E5F5
+  BorderColor #7B1FA2
+}
+
+package "SumaqAgro.Platform" as P1 {
+  package "Certification" as P2 {
+    package "Application" as P3 {
+      package "CommandServices" as P4 {
+        interface "IHarvestBatchCommandService" as IHarvestBatchCommandService <<port>> {
+          +Handle(command: RegisterHarvestBatchCommand): Task<Result<HarvestBatch>>
+          +Handle(command: WeighHarvestBatchCommand): Task<Result<HarvestBatch>>
+          +Handle(command: ExtractRepresentativeSampleCommand): Task<Result<HarvestBatch>>
+          +Handle(command: GradePotatoCalibersCommand): Task<Result<HarvestBatch>>
+          +Handle(command: CupCoffeeCommand): Task<Result<HarvestBatch>>
+        }
+        interface "IQualityCertificateCommandService" as IQualityCertificateCommandService <<port>> {
+          +Handle(command: IssueQualityCertificateCommand): Task<Result<QualityCertificate>>
+          +Handle(command: RevokeQualityCertificateCommand): Task<Result<QualityCertificate>>
+        }
+      }
+      package "Internal" as P5 {
+        package "CommandServices" as P6 {
+          class "CertificationResults" as CertificationResults <<internal static utility>> {
+            ~{static} Fail<T>(e: CertificationError): Result<T>
+            ~{static} Save<T>(entity: T, work: IUnitOfWork, duplicate: CertificationError): Task<Result<T>>
+          }
+          class "HarvestBatchCommandService" as HarvestBatchCommandService <<service>> {
+            +Handle(command: RegisterHarvestBatchCommand): Task<Result<HarvestBatch>>
+            +Handle(c: WeighHarvestBatchCommand): Task<Result<HarvestBatch>>
+            +Handle(c: ExtractRepresentativeSampleCommand): Task<Result<HarvestBatch>>
+            +Handle(c: GradePotatoCalibersCommand): Task<Result<HarvestBatch>>
+            +Handle(c: CupCoffeeCommand): Task<Result<HarvestBatch>>
+          }
+          class "QualityCertificateCommandService" as QualityCertificateCommandService <<service>> {
+            +Handle(c: IssueQualityCertificateCommand): Task<Result<QualityCertificate>>
+            +Handle(c: RevokeQualityCertificateCommand): Task<Result<QualityCertificate>>
+          }
+        }
+        package "EventHandlers" as P7 {
+          class "BatchGradedEventHandler" as BatchGradedEventHandler <<event handler>> {
+            +Handle(e: BatchGradedEvent): Task
+          }
+        }
+        package "OutboundServices" as P8 {
+          class "FieldOrigin" as FieldOrigin <<record>> {
+            +Name: string?
+            +Region: string?
+            +SeedVariety: string?
+          }
+          interface "IExternalFarmingService" as IExternalFarmingService <<port>> {
+            +FindOriginByPlotId(plotId: long): Task<FieldOrigin?>
+            +FetchOwnerUserIdByPlotId(plotId: long): Task<long?>
+          }
+          interface "IExternalProfilesService" as IExternalProfilesService <<port>> {
+            +MemberBelongsToCooperative(cooperativeId: long, memberId: long): Task<bool>
+            +ManagesCooperative(userId: long, cooperativeId: long): Task<bool>
+            +FetchUserIdOfActiveMember(cooperativeId: long, memberId: long): Task<long?>
+            +FetchActiveMemberIds(userId: long, cooperativeId: long): Task<IReadOnlyCollection<long>>
+          }
+        }
+        package "QueryServices" as P9 {
+          class "HarvestCertificationQueryService" as HarvestCertificationQueryService <<service>> {
+            +Handle(q: GetHarvestBatchByIdQuery): Task<HarvestBatch?>
+            +Handle(q: GetAllHarvestBatchesByCooperativeIdQuery): Task<IEnumerable<HarvestBatch>>
+            +Handle(q: GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery): Task<IEnumerable<HarvestBatch>>
+            +Handle(q: GetQualityCertificateByIdQuery): Task<QualityCertificate?>
+            +Handle(q: GetQualityCertificateByNumberQuery): Task<QualityCertificate?>
+            +Handle(q: GetQualityCertificateByHarvestBatchIdQuery): Task<QualityCertificate?>
+            +Handle(q: GetQualityCertificateByPublicHashQuery): Task<PublicTraceability?>
+          }
+        }
+      }
+      package "QueryServices" as P10 {
+        interface "IHarvestCertificationQueryService" as IHarvestCertificationQueryService <<port>> {
+          +Handle(query: GetHarvestBatchByIdQuery): Task<HarvestBatch?>
+          +Handle(query: GetAllHarvestBatchesByCooperativeIdQuery): Task<IEnumerable<HarvestBatch>>
+          +Handle(query: GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery): Task<IEnumerable<HarvestBatch>>
+          +Handle(query: GetQualityCertificateByIdQuery): Task<QualityCertificate?>
+          +Handle(query: GetQualityCertificateByNumberQuery): Task<QualityCertificate?>
+          +Handle(query: GetQualityCertificateByHarvestBatchIdQuery): Task<QualityCertificate?>
+          +Handle(query: GetQualityCertificateByPublicHashQuery): Task<PublicTraceability?>
+        }
+        class "PublicTraceability" as PublicTraceability <<record>> {
+          +CertificateNumber: string
+          +Status: string
+          +Authentic: bool
+          +BatchCode: string?
+          +CropType: string?
+          +QualityCategory: string?
+          +QualityScore: decimal?
+          +PlotName: string?
+          +Region: string?
+          +SeedVariety: string?
+        }
+      }
+    }
+    package "Domain" as P11 {
+      package "Model" as P12 {
+        enum "CertificationError" as CertificationError <<enum>> {
+          HarvestBatchNotFound
+          QualityCertificateNotFound
+          InvalidData
+          MemberNotInCooperative
+          PlotNotOwnedByMember
+          BatchRuleViolation
+          CertificateRuleViolation
+          DuplicateBatch
+          DuplicateCertificate
+          ConcurrentChange
+          CertificateRevoked
+        }
+        package "Aggregates" as P13 {
+          class "HarvestBatch" as HarvestBatch <<aggregate>> {
+            +Id: long
+            +BatchCode: string
+            +CooperativeId: long
+            +MemberId: long
+            +PlotId: long
+            +CropType: string
+            +HarvestedOn: DateOnly
+            +RegisteredAt: DateTimeOffset
+            +Status: string
+            +NetWeightKg: decimal?
+            +SampleIdentifier: string?
+            +SampleWeightKg: decimal?
+            +FirstCaliberPercentage: decimal?
+            +SecondCaliberPercentage: decimal?
+            +ThirdCaliberPercentage: decimal?
+            +PestDamagePercentage: decimal?
+            +CoffeeCuppingScore: decimal?
+            +CoffeeFermentDefect: bool
+            +QualityScore: decimal?
+            +QualityCategory: string?
+            +RepresentativeSample: HarvestSample? {readOnly}
+            +IsReadyForCertification: bool {readOnly}
+            +Weigh(gross: decimal, tare: decimal): void
+            +Sample(identifier: string, weight: decimal): void
+            +GradePotato(distribution: PotatoCaliberDistribution): void
+            +CupCoffee(scores: CoffeeCuppingScores, fermentDefect: bool): void
+            +AssignQualityScore(score: decimal, category: string): void
+            +Certify(): void
+          }
+          class "QualityCertificate" as QualityCertificate <<aggregate>> {
+            +Id: long
+            +CertificateNumber: string
+            +HarvestBatchId: long
+            +QualityCategory: string
+            +CertificateHash: string
+            +IssuedByUserId: long
+            +IssuedAt: DateTimeOffset
+            +Status: string
+            +Verify(hash: string?): bool
+            +Revoke(): void
+          }
+        }
+        package "Commands" as P14 {
+          class "CupCoffeeCommand" as CupCoffeeCommand <<command>> {
+            +Id: long
+            +Scores: CoffeeCuppingScores
+            +FermentDefect: bool
+          }
+          class "ExtractRepresentativeSampleCommand" as ExtractRepresentativeSampleCommand <<command>> {
+            +Id: long
+            +Identifier: string
+            +Weight: decimal
+          }
+          class "GradePotatoCalibersCommand" as GradePotatoCalibersCommand <<command>> {
+            +Id: long
+            +Distribution: PotatoCaliberDistribution
+          }
+          class "IssueQualityCertificateCommand" as IssueQualityCertificateCommand <<command>> {
+            +Number: string
+            +BatchId: long
+            +IssuerId: long
+          }
+          class "RegisterHarvestBatchCommand" as RegisterHarvestBatchCommand <<command>> {
+            +Code: string
+            +CooperativeId: long
+            +MemberId: long
+            +PlotId: long
+            +CropType: string
+            +HarvestedOn: DateOnly
+          }
+          class "RevokeQualityCertificateCommand" as RevokeQualityCertificateCommand <<command>> {
+            +Id: long
+          }
+          class "WeighHarvestBatchCommand" as WeighHarvestBatchCommand <<command>> {
+            +Id: long
+            +Gross: decimal
+            +Tare: decimal
+          }
+        }
+        package "Entities" as P15 {
+          class "HarvestSample" as HarvestSample <<entity>> {
+            +Identifier: string
+            +WeightKg: decimal
+          }
+        }
+        package "Errors" as P16 {
+          class "CertificationErrors" as CertificationErrors <<class>> {
+            +{static} For(e: CertificationError): Error
+          }
+        }
+        package "Events" as P17 {
+          class "BatchGradedEvent" as BatchGradedEvent <<domain event>> {
+            +HarvestBatchId: long
+            +CropType: string
+          }
+          class "DeliveredBatchWeighedEvent" as DeliveredBatchWeighedEvent <<domain event>> {
+            +HarvestBatchId: long
+            +PlotId: long
+            +NetWeightKg: decimal
+          }
+        }
+        package "Queries" as P18 {
+          class "GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery" as GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery <<query>> {
+            +CooperativeId: long
+            +MemberIds: IReadOnlyCollection<long>
+          }
+          class "GetAllHarvestBatchesByCooperativeIdQuery" as GetAllHarvestBatchesByCooperativeIdQuery <<query>> {
+            +CooperativeId: long
+          }
+          class "GetHarvestBatchByIdQuery" as GetHarvestBatchByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetQualityCertificateByHarvestBatchIdQuery" as GetQualityCertificateByHarvestBatchIdQuery <<query>> {
+            +HarvestBatchId: long
+          }
+          class "GetQualityCertificateByIdQuery" as GetQualityCertificateByIdQuery <<query>> {
+            +Id: long
+          }
+          class "GetQualityCertificateByNumberQuery" as GetQualityCertificateByNumberQuery <<query>> {
+            +Number: string
+          }
+          class "GetQualityCertificateByPublicHashQuery" as GetQualityCertificateByPublicHashQuery <<query>> {
+            +Number: string
+            +Hash: string
+          }
+        }
+        package "ValueObjects" as P19 {
+          enum "BatchStatus" as BatchStatus <<enum>> {
+            PENDING
+            GRADED
+            CERTIFIED
+          }
+          class "CertificateHash" as CertificateHash <<value object>> {
+            +Value: string
+          }
+          enum "CertificateStatus" as CertificateStatus <<enum>> {
+            ACTIVE
+            REVOKED
+          }
+          class "CoffeeCuppingScores" as CoffeeCuppingScores <<value object>> {
+            +Aroma: Percentage
+            +Flavor: Percentage
+            +Acidity: Percentage
+            +Body: Percentage
+            +TotalScore: Percentage
+          }
+          enum "CropType" as CropType <<enum>> {
+            ANDEAN_POTATO
+            SPECIALTY_COFFEE
+          }
+          class "Percentage" as Percentage <<value object>> {
+            +Value: decimal
+          }
+          class "PotatoCaliberDistribution" as PotatoCaliberDistribution <<value object>> {
+            +First: decimal
+            +Second: decimal
+            +Third: decimal
+            +Damage: decimal
+            +HasValidTotal: bool {readOnly}
+          }
+          enum "QualityCategory" as QualityCategory <<enum>> {
+            PREMIUM_GOLD
+            STANDARD
+            B_GRADE_REQUIRES_SORTING
+            SPECIALTY_COFFEE
+            COMMERCIAL_COFFEE
+          }
+        }
+      }
+      package "Repositories" as P20 {
+        interface "IHarvestBatchRepository" as IHarvestBatchRepository <<repository port>> {
+          +ExistsByBatchCode(code: string): Task<bool>
+          +FindByCooperativeId(cooperativeId: long): Task<IEnumerable<HarvestBatch>>
+          +FindByCooperativeIdAndMemberIds(cooperativeId: long, memberIds: IReadOnlyCollection<long>): Task<IEnumerable<HarvestBatch>>
+        }
+        interface "IQualityCertificateRepository" as IQualityCertificateRepository <<repository port>> {
+          +FindByCertificateNumber(number: string): Task<QualityCertificate?>
+          +FindByHarvestBatchId(batchId: long): Task<QualityCertificate?>
+          +ExistsByCertificateNumber(number: string): Task<bool>
+          +ExistsByHarvestBatchId(batchId: long): Task<bool>
+        }
+      }
+    }
+    package "Infrastructure" as P21 {
+      package "Acl" as P22 {
+        class "ExternalFarmingService" as ExternalFarmingService <<ACL adapter>> {
+          +FindOriginByPlotId(plotId: long): Task<FieldOrigin?>
+          +FetchOwnerUserIdByPlotId(plotId: long): Task<long?>
+        }
+        class "ExternalProfilesService" as ExternalProfilesService <<ACL adapter>> {
+          +MemberBelongsToCooperative(cooperativeId: long, memberId: long): Task<bool>
+          +ManagesCooperative(userId: long, cooperativeId: long): Task<bool>
+          +FetchUserIdOfActiveMember(cooperativeId: long, memberId: long): Task<long?>
+          +FetchActiveMemberIds(userId: long, cooperativeId: long): Task<IReadOnlyCollection<long>>
+        }
+      }
+      package "Documents" as P23 {
+        class "CertificatePdf" as CertificatePdf <<document utility>> {
+          +Render(certificate: QualityCertificate, batch: HarvestBatch, verificationUrl: string): byte[]
+        }
+        class "CertificateSeal" as CertificateSeal <<document utility>> {
+          +{static} Create(batch: HarvestBatch, number: string, issuer: long, issuedAt: DateTimeOffset): string
+        }
+      }
+      package "Persistence" as P24 {
+        package "EntityFrameworkCore" as P25 {
+          package "Configuration" as P26 {
+            package "Extensions" as P27 {
+              class "ModelBuilderExtensions" as ModelBuilderExtensions <<class>> {
+                +{static} ApplyCertificationConfiguration(modelBuilder: ModelBuilder): void
+              }
+            }
+          }
+          package "Repositories" as P28 {
+            class "HarvestBatchRepository" as HarvestBatchRepository <<EF Core repository>> {
+              +ExistsByBatchCode(code: string): Task<bool>
+              +FindByCooperativeId(cooperativeId: long): Task<IEnumerable<HarvestBatch>>
+              +FindByCooperativeIdAndMemberIds(cooperativeId: long, memberIds: IReadOnlyCollection<long>): Task<IEnumerable<HarvestBatch>>
+            }
+            class "QualityCertificateRepository" as QualityCertificateRepository <<EF Core repository>> {
+              +FindByCertificateNumber(number: string): Task<QualityCertificate?>
+              +FindByHarvestBatchId(batchId: long): Task<QualityCertificate?>
+              +ExistsByCertificateNumber(number: string): Task<bool>
+              +ExistsByHarvestBatchId(batchId: long): Task<bool>
+            }
+          }
+        }
+      }
+    }
+    package "Interfaces" as P29 {
+      package "Rest" as P30 {
+        class "CertificationAccess" as CertificationAccess <<class>> {
+          +Directs(principal: User?, cooperativeId: long): Task<bool>
+          +PlotBelongsToMember(cooperativeId: long, memberId: long, plotId: long): Task<bool>
+          +MemberIds(principal: User?, cooperativeId: long): Task<IReadOnlyCollection<long>>
+          +CanRead(principal: User?, batch: HarvestBatch): Task<bool>
+          +CanReadBatch(principal: User?, batchId: long): Task<bool>
+          +ManagesBatch(principal: User?, batchId: long): Task<bool>
+        }
+        class "HarvestBatchCoffeeCuppingsController" as HarvestBatchCoffeeCuppingsController <<controller>> {
+          +Post(harvestBatchId: long, resource: CupCoffeeResource): Task<IActionResult>
+        }
+        class "HarvestBatchesController" as HarvestBatchesController <<controller>> {
+          +List(cooperativeId: long): Task<IActionResult>
+          +Register(resource: RegisterHarvestBatchResource): Task<IActionResult>
+          +Get(harvestBatchId: long): Task<IActionResult>
+        }
+        class "HarvestBatchPotatoCalibersController" as HarvestBatchPotatoCalibersController <<controller>> {
+          +Post(harvestBatchId: long, resource: GradePotatoCalibersResource): Task<IActionResult>
+        }
+        class "HarvestBatchQualityCertificatesController" as HarvestBatchQualityCertificatesController <<controller>> {
+          +Get(harvestBatchId: long): Task<IActionResult>
+        }
+        class "HarvestBatchSamplesController" as HarvestBatchSamplesController <<controller>> {
+          +Post(harvestBatchId: long, resource: ExtractRepresentativeSampleResource): Task<IActionResult>
+        }
+        class "HarvestBatchWeightsController" as HarvestBatchWeightsController <<controller>> {
+          +Post(harvestBatchId: long, resource: WeighHarvestBatchResource): Task<IActionResult>
+        }
+        class "PublicTraceabilityController" as PublicTraceabilityController <<controller>> {
+          +Get(number: string, hash: string): Task<IActionResult>
+        }
+        class "QualityCertificateDocumentsController" as QualityCertificateDocumentsController <<controller>> {
+          +Get(qualityCertificateId: long): Task<IActionResult>
+        }
+        class "QualityCertificateRevocationsController" as QualityCertificateRevocationsController <<controller>> {
+          +Post(qualityCertificateId: long): Task<IActionResult>
+        }
+        class "QualityCertificatesController" as QualityCertificatesController <<controller>> {
+          +Issue(resource: IssueQualityCertificateResource): Task<IActionResult>
+          +Get(certificateNumber: string): Task<IActionResult>
+        }
+        package "Resources" as P31 {
+          class "BatchEntryResource" as BatchEntryResource <<resource>> {
+            +Batch: HarvestBatchResource
+            +Certificate: QualityCertificateResource?
+          }
+          class "CupCoffeeResource" as CupCoffeeResource <<resource>> {
+            +Aroma: decimal?
+            +Flavor: decimal?
+            +Acidity: decimal?
+            +Body: decimal?
+            +TotalScore: decimal?
+            +FermentDefect: bool
+          }
+          class "ExtractRepresentativeSampleResource" as ExtractRepresentativeSampleResource <<resource>> {
+            +SampleIdentifier: string
+            +SampleWeightKg: decimal?
+          }
+          class "GradePotatoCalibersResource" as GradePotatoCalibersResource <<resource>> {
+            +FirstPercentage: decimal?
+            +SecondPercentage: decimal?
+            +ThirdPercentage: decimal?
+            +PestDamagePercentage: decimal?
+          }
+          class "HarvestBatchResource" as HarvestBatchResource <<resource>> {
+            +Id: long
+            +BatchCode: string
+            +CooperativeId: long
+            +MemberId: long
+            +PlotId: long
+            +CropType: string
+            +HarvestedOn: DateOnly
+            +RegisteredAt: DateTimeOffset
+            +Status: string
+            +NetWeightKg: decimal?
+            +SampleIdentifier: string?
+            +SampleWeightKg: decimal?
+            +FirstCaliberPercentage: decimal?
+            +SecondCaliberPercentage: decimal?
+            +ThirdCaliberPercentage: decimal?
+            +PestDamagePercentage: decimal?
+            +CoffeeCuppingScore: decimal?
+            +CoffeeFermentDefect: bool
+            +QualityScore: decimal?
+            +QualityCategory: string?
+          }
+          class "IssueQualityCertificateResource" as IssueQualityCertificateResource <<resource>> {
+            +CertificateNumber: string
+            +HarvestBatchId: long
+            +IssuedByUserId: long
+          }
+          class "PublicTraceabilityResource" as PublicTraceabilityResource <<resource>> {
+            +CertificateNumber: string
+            +Status: string
+            +Authentic: bool
+            +BatchCode: string?
+            +CropType: string?
+            +QualityCategory: string?
+            +QualityScore: decimal?
+            +PlotName: string?
+            +Region: string?
+            +SeedVariety: string?
+          }
+          class "QualityCertificateResource" as QualityCertificateResource <<resource>> {
+            +Id: long
+            +CertificateNumber: string
+            +HarvestBatchId: long
+            +QualityCategory: string
+            +CertificateHash: string
+            +IssuedByUserId: long
+            +IssuedAt: DateTimeOffset
+            +Status: string
+          }
+          class "RegisterHarvestBatchResource" as RegisterHarvestBatchResource <<resource>> {
+            +BatchCode: string
+            +CooperativeId: long
+            +MemberId: long
+            +PlotId: long
+            +CropType: string
+            +HarvestedOn: DateOnly?
+          }
+          class "WeighHarvestBatchResource" as WeighHarvestBatchResource <<resource>> {
+            +GrossWeightKg: decimal?
+            +TareKg: decimal?
+          }
+        }
+        package "Transform" as P32 {
+          class "CertificationActionResultAssembler" as CertificationActionResultAssembler <<assembler>> {
+            +{static} Error(c: ControllerBase, e: CertificationError, factory: ProblemDetailsFactory): IActionResult
+            +{static} ToActionResultFromResult<T>(c: ControllerBase, r: Result<T>, factory: ProblemDetailsFactory, success: Func<T,IActionResult>): IActionResult
+          }
+          class "CupCoffeeCommandFromResourceAssembler" as CupCoffeeCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(id: long, resource: CupCoffeeResource): CupCoffeeCommand
+          }
+          class "ExtractRepresentativeSampleCommandFromResourceAssembler" as ExtractRepresentativeSampleCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(id: long, resource: ExtractRepresentativeSampleResource): ExtractRepresentativeSampleCommand
+          }
+          class "GradePotatoCalibersCommandFromResourceAssembler" as GradePotatoCalibersCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(id: long, resource: GradePotatoCalibersResource): GradePotatoCalibersCommand
+          }
+          class "HarvestBatchResourceFromEntityAssembler" as HarvestBatchResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(model: HarvestBatch): HarvestBatchResource
+          }
+          class "IssueQualityCertificateCommandFromResourceAssembler" as IssueQualityCertificateCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(resource: IssueQualityCertificateResource): IssueQualityCertificateCommand
+          }
+          class "PublicTraceabilityResourceFromEntityAssembler" as PublicTraceabilityResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(model: PublicTraceability): PublicTraceabilityResource
+          }
+          class "QualityCertificateResourceFromEntityAssembler" as QualityCertificateResourceFromEntityAssembler <<assembler>> {
+            +{static} ToResourceFromEntity(model: QualityCertificate): QualityCertificateResource
+          }
+          class "RegisterHarvestBatchCommandFromResourceAssembler" as RegisterHarvestBatchCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(resource: RegisterHarvestBatchResource): RegisterHarvestBatchCommand
+          }
+          class "WeighHarvestBatchCommandFromResourceAssembler" as WeighHarvestBatchCommandFromResourceAssembler <<assembler>> {
+            +{static} ToCommandFromResource(id: long, resource: WeighHarvestBatchResource): WeighHarvestBatchCommand
+          }
+        }
+      }
+    }
+  }
+}
+package "Referenced elements" as Refs {
+package "Shared/Domain/Model/Aggregates/Internal" as P33 {
+  abstract class "AggregateRoot" as AggregateRoot <<Referenced>>
+}
+package "Shared/Domain/Repositories" as P34 {
+  interface "IBaseRepository<T>" as IBaseRepository <<Referenced>>
+  interface "IUnitOfWork" as IUnitOfWork <<Referenced>>
+}
+package "Shared/Domain/Model/Events" as P35 {
+  interface "IEvent" as IEvent <<Referenced>>
+}
+package "Shared/Application/Model" as P36 {
+  class "Result<T>" as Result <<Referenced>>
+}
+package "Shared/Domain/Model/Errors" as P37 {
+  class "Error" as Error <<Referenced>>
+}
+package "Shared/Interfaces/Rest/ProblemDetails" as P38 {
+  class "ProblemDetailsFactory" as ProblemDetailsFactory <<Referenced>>
+}
+package "Shared/Infrastructure/Persistence/EntityFrameworkCore/Repositories" as P39 {
+  class "BaseRepository<T>" as BaseRepository <<Referenced>>
+}
+package "Shared/Infrastructure/Persistence/EntityFrameworkCore/Configuration" as P40 {
+  class "AppDbContext" as AppDbContext <<Referenced>>
+}
+package "Farming/Interfaces/Acl" as P41 {
+  interface "IFieldPlotFacade" as IFieldPlotFacade <<Referenced>>
+}
+package "Profiles/Interfaces/Acl" as P42 {
+  interface "IProfilesContextFacade" as IProfilesContextFacade <<Referenced>>
+}
+package "Iam/Domain/Model/Aggregates" as P43 {
+  class "User" as User <<Referenced>>
+}
+package "ASP.NET Core" as P44 {
+  class "ControllerBase" as ControllerBase <<Referenced>>
+}
+package "PDFsharp" as P45 {
+  class "PdfDocument" as PdfDocument <<Referenced>>
+}
+package "QRCoder" as P46 {
+  class "QRCodeGenerator" as QRCodeGenerator <<Referenced>>
+}
+}
+IHarvestBatchCommandService ..> RegisterHarvestBatchCommand : handles
+IHarvestBatchCommandService ..> WeighHarvestBatchCommand : handles
+IHarvestBatchCommandService ..> ExtractRepresentativeSampleCommand : handles
+IHarvestBatchCommandService ..> GradePotatoCalibersCommand : handles
+IHarvestBatchCommandService ..> CupCoffeeCommand : handles
+IQualityCertificateCommandService ..> IssueQualityCertificateCommand : handles
+IQualityCertificateCommandService ..> RevokeQualityCertificateCommand : handles
+HarvestBatchCommandService --> IHarvestBatchRepository : depends on
+HarvestBatchCommandService --> IExternalProfilesService : depends on
+HarvestBatchCommandService --> IUnitOfWork : depends on
+HarvestBatchCommandService ..|> IHarvestBatchCommandService : implements
+HarvestBatchCommandService ..> RegisterHarvestBatchCommand : handles
+HarvestBatchCommandService ..> WeighHarvestBatchCommand : handles
+HarvestBatchCommandService ..> ExtractRepresentativeSampleCommand : handles
+HarvestBatchCommandService ..> GradePotatoCalibersCommand : handles
+HarvestBatchCommandService ..> CupCoffeeCommand : handles
+HarvestBatchCommandService --> HarvestBatch : changes
+HarvestBatchCommandService --> CertificationResults : saves / returns failures with
+QualityCertificateCommandService --> IQualityCertificateRepository : depends on
+QualityCertificateCommandService --> IHarvestBatchRepository : depends on
+QualityCertificateCommandService --> IUnitOfWork : depends on
+QualityCertificateCommandService ..|> IQualityCertificateCommandService : implements
+QualityCertificateCommandService ..> IssueQualityCertificateCommand : handles
+QualityCertificateCommandService ..> RevokeQualityCertificateCommand : handles
+QualityCertificateCommandService --> QualityCertificate : changes
+QualityCertificateCommandService --> CertificationResults : saves / returns failures with
+BatchGradedEventHandler --> IHarvestBatchRepository : depends on
+BatchGradedEventHandler ..> BatchGradedEvent : handles
+HarvestCertificationQueryService --> IHarvestBatchRepository : depends on
+HarvestCertificationQueryService --> IQualityCertificateRepository : depends on
+HarvestCertificationQueryService --> IExternalFarmingService : depends on
+HarvestCertificationQueryService ..|> IHarvestCertificationQueryService : implements
+HarvestCertificationQueryService ..> GetHarvestBatchByIdQuery : handles
+HarvestCertificationQueryService ..> GetAllHarvestBatchesByCooperativeIdQuery : handles
+HarvestCertificationQueryService ..> GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery : handles
+HarvestCertificationQueryService ..> GetQualityCertificateByIdQuery : handles
+HarvestCertificationQueryService ..> GetQualityCertificateByNumberQuery : handles
+HarvestCertificationQueryService ..> GetQualityCertificateByHarvestBatchIdQuery : handles
+HarvestCertificationQueryService ..> GetQualityCertificateByPublicHashQuery : handles
+HarvestCertificationQueryService --> HarvestBatch : reads
+HarvestCertificationQueryService --> QualityCertificate : reads
+HarvestCertificationQueryService --> PublicTraceability : builds
+HarvestCertificationQueryService --> FieldOrigin : reads
+IHarvestCertificationQueryService ..> GetHarvestBatchByIdQuery : handles
+IHarvestCertificationQueryService ..> GetAllHarvestBatchesByCooperativeIdQuery : handles
+IHarvestCertificationQueryService ..> GetAllHarvestBatchesByCooperativeIdAndMemberIdsQuery : handles
+IHarvestCertificationQueryService ..> GetQualityCertificateByIdQuery : handles
+IHarvestCertificationQueryService ..> GetQualityCertificateByNumberQuery : handles
+IHarvestCertificationQueryService ..> GetQualityCertificateByHarvestBatchIdQuery : handles
+IHarvestCertificationQueryService ..> GetQualityCertificateByPublicHashQuery : handles
+HarvestBatch --|> AggregateRoot : extends
+HarvestBatch ..> DeliveredBatchWeighedEvent : registers
+HarvestBatch ..> BatchGradedEvent : registers
+HarvestBatch ..> CropType : validates with
+HarvestBatch ..> Percentage : validates with
+HarvestBatch ..> QualityCategory : validates with
+HarvestBatch ..> PotatoCaliberDistribution : evaluates with
+HarvestBatch ..> CoffeeCuppingScores : evaluates with
+HarvestBatch ..> HarvestSample : creates sample projection
+QualityCertificate --|> AggregateRoot : extends
+QualityCertificate ..> QualityCategory : validates with
+QualityCertificate ..> CertificateHash : validates with
+BatchGradedEvent ..|> IEvent : implements
+DeliveredBatchWeighedEvent ..|> IEvent : implements
+CoffeeCuppingScores *-- Percentage : contains
+PotatoCaliberDistribution ..> Percentage : validates with
+IHarvestBatchRepository --|> IBaseRepository : extends
+IQualityCertificateRepository --|> IBaseRepository : extends
+ExternalFarmingService --> IFieldPlotFacade : depends on
+ExternalFarmingService ..|> IExternalFarmingService : implements
+ExternalProfilesService --> IProfilesContextFacade : depends on
+ExternalProfilesService ..|> IExternalProfilesService : implements
+ModelBuilderExtensions --> HarvestBatch : maps
+ModelBuilderExtensions --> QualityCertificate : maps
+HarvestBatchRepository --> AppDbContext : depends on
+HarvestBatchRepository --|> BaseRepository : extends
+HarvestBatchRepository ..|> IHarvestBatchRepository : implements
+HarvestBatchRepository --> HarvestBatch : persists
+QualityCertificateRepository --> AppDbContext : depends on
+QualityCertificateRepository --|> BaseRepository : extends
+QualityCertificateRepository ..|> IQualityCertificateRepository : implements
+QualityCertificateRepository --> QualityCertificate : persists
+CertificationAccess --> IHarvestCertificationQueryService : depends on
+CertificationAccess --> IExternalProfilesService : depends on
+CertificationAccess --> IExternalFarmingService : depends on
+HarvestBatchCoffeeCuppingsController --> IHarvestBatchCommandService : depends on
+HarvestBatchCoffeeCuppingsController --> CertificationAccess : depends on
+HarvestBatchCoffeeCuppingsController --> ProblemDetailsFactory : depends on
+HarvestBatchCoffeeCuppingsController --|> ControllerBase : extends
+HarvestBatchCoffeeCuppingsController --> CertificationActionResultAssembler : transforms with
+HarvestBatchCoffeeCuppingsController --> CupCoffeeCommandFromResourceAssembler : transforms with
+HarvestBatchCoffeeCuppingsController --> HarvestBatchResourceFromEntityAssembler : transforms with
+HarvestBatchesController --> IHarvestBatchCommandService : depends on
+HarvestBatchesController --> IHarvestCertificationQueryService : depends on
+HarvestBatchesController --> CertificationAccess : depends on
+HarvestBatchesController --> ProblemDetailsFactory : depends on
+HarvestBatchesController --|> ControllerBase : extends
+HarvestBatchesController --> HarvestBatchResourceFromEntityAssembler : transforms with
+HarvestBatchesController --> QualityCertificateResourceFromEntityAssembler : transforms with
+HarvestBatchesController --> CertificationActionResultAssembler : transforms with
+HarvestBatchesController --> RegisterHarvestBatchCommandFromResourceAssembler : transforms with
+HarvestBatchPotatoCalibersController --> IHarvestBatchCommandService : depends on
+HarvestBatchPotatoCalibersController --> CertificationAccess : depends on
+HarvestBatchPotatoCalibersController --> ProblemDetailsFactory : depends on
+HarvestBatchPotatoCalibersController --|> ControllerBase : extends
+HarvestBatchPotatoCalibersController --> CertificationActionResultAssembler : transforms with
+HarvestBatchPotatoCalibersController --> GradePotatoCalibersCommandFromResourceAssembler : transforms with
+HarvestBatchPotatoCalibersController --> HarvestBatchResourceFromEntityAssembler : transforms with
+HarvestBatchQualityCertificatesController --> IHarvestCertificationQueryService : depends on
+HarvestBatchQualityCertificatesController --> CertificationAccess : depends on
+HarvestBatchQualityCertificatesController --> ProblemDetailsFactory : depends on
+HarvestBatchQualityCertificatesController --|> ControllerBase : extends
+HarvestBatchQualityCertificatesController --> CertificationActionResultAssembler : transforms with
+HarvestBatchQualityCertificatesController --> QualityCertificateResourceFromEntityAssembler : transforms with
+HarvestBatchSamplesController --> IHarvestBatchCommandService : depends on
+HarvestBatchSamplesController --> CertificationAccess : depends on
+HarvestBatchSamplesController --> ProblemDetailsFactory : depends on
+HarvestBatchSamplesController --|> ControllerBase : extends
+HarvestBatchSamplesController --> CertificationActionResultAssembler : transforms with
+HarvestBatchSamplesController --> ExtractRepresentativeSampleCommandFromResourceAssembler : transforms with
+HarvestBatchSamplesController --> HarvestBatchResourceFromEntityAssembler : transforms with
+HarvestBatchWeightsController --> IHarvestBatchCommandService : depends on
+HarvestBatchWeightsController --> CertificationAccess : depends on
+HarvestBatchWeightsController --> ProblemDetailsFactory : depends on
+HarvestBatchWeightsController --|> ControllerBase : extends
+HarvestBatchWeightsController --> CertificationActionResultAssembler : transforms with
+HarvestBatchWeightsController --> WeighHarvestBatchCommandFromResourceAssembler : transforms with
+HarvestBatchWeightsController --> HarvestBatchResourceFromEntityAssembler : transforms with
+PublicTraceabilityController --> IHarvestCertificationQueryService : depends on
+PublicTraceabilityController --> ProblemDetailsFactory : depends on
+PublicTraceabilityController --|> ControllerBase : extends
+PublicTraceabilityController --> CertificationActionResultAssembler : transforms with
+PublicTraceabilityController --> PublicTraceabilityResourceFromEntityAssembler : transforms with
+QualityCertificateDocumentsController --> IHarvestCertificationQueryService : depends on
+QualityCertificateDocumentsController --> CertificationAccess : depends on
+QualityCertificateDocumentsController --> CertificatePdf : depends on
+QualityCertificateDocumentsController --> ProblemDetailsFactory : depends on
+QualityCertificateDocumentsController --|> ControllerBase : extends
+QualityCertificateDocumentsController --> CertificationActionResultAssembler : transforms with
+QualityCertificateRevocationsController --> IQualityCertificateCommandService : depends on
+QualityCertificateRevocationsController --> IHarvestCertificationQueryService : depends on
+QualityCertificateRevocationsController --> CertificationAccess : depends on
+QualityCertificateRevocationsController --> ProblemDetailsFactory : depends on
+QualityCertificateRevocationsController --|> ControllerBase : extends
+QualityCertificateRevocationsController --> CertificationActionResultAssembler : transforms with
+QualityCertificateRevocationsController --> QualityCertificateResourceFromEntityAssembler : transforms with
+QualityCertificatesController --> IQualityCertificateCommandService : depends on
+QualityCertificatesController --> IHarvestCertificationQueryService : depends on
+QualityCertificatesController --> CertificationAccess : depends on
+QualityCertificatesController --> ProblemDetailsFactory : depends on
+QualityCertificatesController --|> ControllerBase : extends
+QualityCertificatesController --> CertificationActionResultAssembler : transforms with
+QualityCertificatesController --> IssueQualityCertificateCommandFromResourceAssembler : transforms with
+QualityCertificatesController --> QualityCertificateResourceFromEntityAssembler : transforms with
+CupCoffeeCommandFromResourceAssembler ..> CupCoffeeCommand : transforms
+CupCoffeeCommandFromResourceAssembler ..> CupCoffeeResource : transforms
+ExtractRepresentativeSampleCommandFromResourceAssembler ..> ExtractRepresentativeSampleCommand : transforms
+ExtractRepresentativeSampleCommandFromResourceAssembler ..> ExtractRepresentativeSampleResource : transforms
+GradePotatoCalibersCommandFromResourceAssembler ..> GradePotatoCalibersCommand : transforms
+GradePotatoCalibersCommandFromResourceAssembler ..> GradePotatoCalibersResource : transforms
+HarvestBatchResourceFromEntityAssembler ..> HarvestBatchResource : transforms
+HarvestBatchResourceFromEntityAssembler ..> HarvestBatch : transforms
+IssueQualityCertificateCommandFromResourceAssembler ..> IssueQualityCertificateCommand : transforms
+IssueQualityCertificateCommandFromResourceAssembler ..> IssueQualityCertificateResource : transforms
+PublicTraceabilityResourceFromEntityAssembler ..> PublicTraceabilityResource : transforms
+PublicTraceabilityResourceFromEntityAssembler ..> PublicTraceability : transforms
+QualityCertificateResourceFromEntityAssembler ..> QualityCertificateResource : transforms
+QualityCertificateResourceFromEntityAssembler ..> QualityCertificate : transforms
+RegisterHarvestBatchCommandFromResourceAssembler ..> RegisterHarvestBatchCommand : transforms
+RegisterHarvestBatchCommandFromResourceAssembler ..> RegisterHarvestBatchResource : transforms
+WeighHarvestBatchCommandFromResourceAssembler ..> WeighHarvestBatchCommand : transforms
+WeighHarvestBatchCommandFromResourceAssembler ..> WeighHarvestBatchResource : transforms
+CertificationResults --> CertificationErrors : uses
+CertificationResults --> Result : builds
+CertificationResults --> IUnitOfWork : commits
+CertificationErrors --> CertificationError : uses
+CertificationErrors --> Error : builds
+QualityCertificateCommandService --> CertificateSeal : calculates hash with
+CertificateSeal --> HarvestBatch : hashes selected data
+CertificatePdf --> PdfDocument : renders with
+CertificatePdf --> QRCodeGenerator : generates QR with
+CertificatePdf --> HarvestBatch : renders
+CertificatePdf --> QualityCertificate : renders
+CertificationAccess --> HarvestBatch : checks access
+CertificationAccess --> User : checks roles
+PublicTraceabilityController ..> CertificateHash : validates with
+CupCoffeeCommand --> CoffeeCuppingScores : contains value
+GradePotatoCalibersCommand --> PotatoCaliberDistribution : contains value
+IExternalFarmingService ..> FieldOrigin : returns
+CertificationActionResultAssembler ..> Result : uses
+CertificationActionResultAssembler ..> CertificationError : uses
+CertificationActionResultAssembler ..> ProblemDetailsFactory : uses
+legend bottom left
+Selected members from the C# implementation.
+CancellationToken parameters are omitted.
+Referenced elements have no internal members.
+endlegend
+@enduml
+
+
+
+

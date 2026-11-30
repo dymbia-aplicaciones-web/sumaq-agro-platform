@@ -1,0 +1,893 @@
+fram back
+
+@startuml
+' Adapted from D:/sumaq-agro-platform-backendweb/SumaqAgro.Platform/Farming
+' Selected public members. ct denotes CancellationToken; identifier parameters are long unless otherwise specified.
+set separator none
+hide empty members
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam dpi 110
+scale max 4000*6000
+title SumaqAgro Platform - Field Management - Complete Class Diagram\nC# 14 | ASP.NET Core 10 | Entity Framework Core | MySQL | AgroMonitoring
+skinparam class<<aggregate>> {
+  BackgroundColor #E3F2FD
+}
+skinparam class<<entity>> {
+  BackgroundColor #E8F5E9
+}
+skinparam class<<value object>> {
+  BackgroundColor #FFF3E0
+}
+skinparam class<<record>> {
+  BackgroundColor #FFF8E1
+}
+skinparam class<<service>> {
+  BackgroundColor #F3E5F5
+}
+skinparam class<<repository>> {
+  BackgroundColor #FCE4EC
+}
+skinparam class<<adapter>> {
+  BackgroundColor #ECEFF1
+}
+skinparam class<<facade>> {
+  BackgroundColor #E0F7FA
+}
+skinparam class<<controller>> {
+  BackgroundColor #FFFDE7
+}
+
+package "SumaqAgro.Platform.Farming" as P1 {
+  package "Domain" as P2 {
+    package "Model" as P3 {
+      package "Aggregates" as P4 {
+        class "FieldPlot" as FieldPlot <<aggregate>> {
+          +Id: FieldPlotId
+          +OwnerUserId: long
+          +CooperativeId: long?
+          +CooperativeMemberId: long?
+          +Name: string
+          +Region: string
+          +Status: string
+          +AreaHectares: decimal
+          +AgroMonitoringPolygonId: string?
+          +Boundary: GeoCoordinate[]?
+          +SoilBaseline: SoilBaseline?
+          +RecordSoilBaseline(baseline: SoilBaseline): void
+          +Delineate(boundary: PlotBoundary): void
+          +LinkPolygon(polygonId: string): void
+        }
+        class "CropCampaign" as CropCampaign <<aggregate>> {
+          +Id: CropCampaignId
+          +FieldPlotId: FieldPlotId
+          +Season: string
+          +CropType: string
+          +SeedVariety: string
+          +CustomSeedVariety: bool
+          +SowingDate: DateOnly?
+          +Status: string
+          +OnStarted(): void
+          +SelectCrop(crop: string): void
+          +SpecifySeed(variety: string, custom: bool): void
+          +RecordSowing(date: DateOnly): void
+          +Close(): void
+        }
+        class "CampaignLedger" as CampaignLedger <<aggregate>> {
+          +Id: long
+          +CropCampaignId: CropCampaignId
+          +YieldUnit: string
+          +ExpectedYield: decimal
+          +ActualYield: decimal?
+          +Frozen: bool
+          +Currency: string
+          +Version: Guid
+          +Entries: IReadOnlyCollection<ExpenseEntry>
+          +TotalInvestment: decimal
+          +BreakevenPrice: decimal
+          +Freeze(): void
+          +Estimate(expected: decimal, actual: decimal?): void
+          +Record(category, description, quantity, price, day, syncId): ExpenseEntry
+        }
+      }
+      package "Entities" as P5 {
+        class "ExpenseEntry" as ExpenseEntry <<entity>> {
+          +Id: long
+          +Category: string
+          +Description: string
+          +Quantity: decimal
+          +UnitPrice: decimal
+          +Total: decimal
+          +ExpenseDate: DateOnly
+          +Notes: string?
+          +ClientSyncId: string?
+        }
+      }
+      package "ValueObjects" as P6 {
+        class "FieldPlotId" as FieldPlotId <<record struct>> {
+          +Value: long
+        }
+        class "CropCampaignId" as CropCampaignId <<record struct>> {
+          +Value: long
+        }
+        class "CropSeason" as CropSeason <<value object>> {
+          +Value: string
+        }
+        class "GeoCoordinate" as GeoCoordinate <<value object>> {
+          +Latitude: double
+          +Longitude: double
+        }
+        class "SoilBaseline" as SoilBaseline <<value object>> {
+          +Ph: decimal
+          +Texture: string
+          +OrganicMatterPercentage: decimal
+          +RecordedAt: DateOnly
+        }
+        class "Money" as Money <<value object>> {
+          +Amount: decimal
+          +Currency: string
+          +Multiply(factor: decimal): Money
+          +Divide(divisor: decimal): Money
+        }
+        class "PlotBoundary" as PlotBoundary <<value object>> {
+          +Vertices: GeoCoordinate[]
+          +Area: decimal
+          +{static} Create(ring: GeoCoordinate[]): PlotBoundary
+          +ToGeoJsonRing(): double[][]
+        }
+      }
+      package "Commands" as P7 {
+        class "CloseCropCampaignCommand" as CloseCropCampaignCommand <<record>> {
+          +Id: long
+        }
+        class "DelineateFieldPlotCommand" as DelineateFieldPlotCommand <<record>> {
+          +Id: long
+          +Vertices: GeoCoordinate[]
+        }
+        class "EstimateCampaignYieldCommand" as EstimateCampaignYieldCommand <<record>> {
+          +CampaignLedgerId: long
+          +ExpectedYield: decimal
+          +ActualYield: decimal?
+        }
+        class "FreezeCampaignLedgerCommand" as FreezeCampaignLedgerCommand <<record>> {
+          +CropCampaignId: long
+        }
+        class "LinkPlotPolygonCommand" as LinkPlotPolygonCommand <<record>> {
+          +Id: long
+          +PolygonId: string
+        }
+        class "OpenCampaignLedgerCommand" as OpenCampaignLedgerCommand <<record>> {
+          +CropCampaignId: long
+          +YieldUnit: string
+        }
+        class "RecordDailyLaborExpenseCommand" as RecordDailyLaborExpenseCommand <<record>> {
+          +CampaignLedgerId: long
+          +Activity: string
+          +Workers: int
+          +Days: int
+          +DailyWage: decimal
+          +ExpenseDate: DateOnly
+          +ClientSyncId: string?
+        }
+        class "RecordFieldFreightExpenseCommand" as RecordFieldFreightExpenseCommand <<record>> {
+          +CampaignLedgerId: long
+          +Route: string
+          +Cost: decimal
+          +ExpenseDate: DateOnly
+          +ClientSyncId: string?
+        }
+        class "RecordInputExpenseCommand" as RecordInputExpenseCommand <<record>> {
+          +CampaignLedgerId: long
+          +InputName: string
+          +Quantity: decimal
+          +UnitPrice: decimal
+          +ExpenseDate: DateOnly
+          +ClientSyncId: string?
+        }
+        class "RecordSoilBaselineCommand" as RecordSoilBaselineCommand <<record>> {
+          +Id: long
+          +Baseline: SoilBaseline
+        }
+        class "RegisterFieldPlotCommand" as RegisterFieldPlotCommand <<record>> {
+          +OwnerUserId: long
+          +Name: string
+          +Region: string
+          +AreaHectares: decimal
+          +CooperativeId: long?
+          +CooperativeMemberId: long?
+        }
+        class "StartCropCampaignCommand" as StartCropCampaignCommand <<record>> {
+          +PlotId: long
+          +Season: CropSeason
+          +Crop: string
+          +Seed: string
+          +Custom: bool
+          +SowingDate: DateOnly?
+        }
+        class "UpdateCropCampaignCommand" as UpdateCropCampaignCommand <<record>> {
+          +Id: long
+          +Crop: string?
+          +Seed: string?
+          +Custom: bool?
+          +SowingDate: DateOnly?
+        }
+      }
+      package "Events" as P8 {
+        class "CropCampaignClosedEvent" as CropCampaignClosedEvent <<record>> {
+          +CropCampaignId: long
+        }
+        class "CropCampaignStartedEvent" as CropCampaignStartedEvent <<record>> {
+          +CropCampaignId: long
+          +CropType: string
+        }
+        class "FieldPlotPolygonLinkedEvent" as FieldPlotPolygonLinkedEvent <<record>> {
+          +FieldPlotId: long
+          +PolygonId: string
+        }
+        class "PlotBoundaryDelineatedEvent" as PlotBoundaryDelineatedEvent <<record>> {
+          +FieldPlotId: long
+          +PlotName: string
+          +Boundary: PlotBoundary
+          +PreviousPolygonId: string?
+        }
+        class "SowingDateRecordedEvent" as SowingDateRecordedEvent <<record>> {
+          +FieldPlotId: long
+          +SowingDate: DateOnly
+        }
+      }
+      package "Queries" as P9 {
+        class "GetCampaignLedgerByCropCampaignIdQuery" as GetCampaignLedgerByCropCampaignIdQuery <<record>> {
+          +CropCampaignId: long
+        }
+        class "GetCampaignLedgerByIdQuery" as GetCampaignLedgerByIdQuery <<record>> {
+          +CampaignLedgerId: long
+        }
+        class "GetCropCampaignByIdQuery" as GetCropCampaignByIdQuery <<record>> {
+          +CropCampaignId: long
+        }
+        class "GetCropCampaignsByPlotQuery" as GetCropCampaignsByPlotQuery <<record>> {
+          +FieldPlotId: long
+        }
+        class "GetFieldPlotByIdQuery" as GetFieldPlotByIdQuery <<record>> {
+          +FieldPlotId: long
+        }
+        class "GetFieldPlotsByOwnerQuery" as GetFieldPlotsByOwnerQuery <<record>> {
+          +OwnerUserId: long
+        }
+        class "GetFieldPlotsByRegionQuery" as GetFieldPlotsByRegionQuery <<record>> {
+          +Region: string
+        }
+      }
+    }
+    package "Repositories" as P10 {
+      interface "IFieldPlotRepository" as IFieldPlotRepository <<repository>> {
+        +ExistsName(owner, name, ct): Task<bool>
+        +CountByOwner(owner, ct): Task<int>
+        +CountByCooperative(cooperativeId, ct): Task<int>
+        +FindByOwner(owner, ct): Task<IEnumerable<FieldPlot>>
+        +FindByRegion(region, ct): Task<IEnumerable<FieldPlot>>
+      }
+      interface "ICropCampaignRepository" as ICropCampaignRepository <<repository>> {
+        +HasActive(plotId, ct): Task<bool>
+        +FindByPlot(plotId, ct): Task<IEnumerable<CropCampaign>>
+      }
+      interface "ICampaignLedgerRepository" as ICampaignLedgerRepository <<repository>> {
+        +FindByCampaign(campaignId, ct): Task<CampaignLedger?>
+      }
+    }
+  }
+  package "Interfaces" as P11 {
+    package "Rest" as P12 {
+      package "Resources" as P13 {
+        class "CampaignLedgerResource" as CampaignLedgerResource <<record>> {
+          +Id: long
+          +CropCampaignId: long
+          +YieldUnit: string
+          +ExpectedYield: decimal
+          +ActualYield: decimal?
+          +Frozen: bool
+          +Currency: string
+          +TotalInvestment: decimal
+          +BreakevenPrice: decimal
+          +Entries: IEnumerable<ExpenseEntryResource>
+        }
+        class "ClosureResponse" as ClosureResponse <<record>> {
+          +Message: string
+        }
+        class "CropCampaignResource" as CropCampaignResource <<record>> {
+          +Id: long
+          +FieldPlotId: long
+          +Season: string
+          +CropType: string
+          +SeedVariety: string
+          +CustomSeedVariety: bool
+          +SowingDate: DateOnly?
+          +Status: string
+        }
+        class "DelineatePlotBoundaryResource" as DelineatePlotBoundaryResource <<record>> {
+          +Coordinates: GeoCoordinateResource?[]
+        }
+        class "EstimateCampaignYieldResource" as EstimateCampaignYieldResource <<record>> {
+          +ExpectedYield: decimal
+          +ActualYield: decimal?
+        }
+        class "ExpenseEntryResource" as ExpenseEntryResource <<record>> {
+          +Id: long
+          +Category: string
+          +Description: string
+          +Quantity: decimal
+          +UnitPrice: decimal
+          +Total: decimal
+          +ExpenseDate: DateOnly
+          +Notes: string?
+          +ClientSyncId: string?
+        }
+        class "FieldPlotResource" as FieldPlotResource <<record>> {
+          +Id: long
+          +OwnerUserId: long
+          +Name: string
+          +Region: string
+          +Status: string
+          +AreaHectares: decimal
+          +AgroMonitoringPolygonId: string?
+          +Boundary: IEnumerable<GeoCoordinateResource>
+          +SoilBaseline: SoilBaselineResource?
+          +CooperativeId: long?
+          +CooperativeMemberId: long?
+        }
+        class "GeoCoordinateResource" as GeoCoordinateResource <<record>> {
+          +Latitude: double?
+          +Longitude: double?
+        }
+        class "RecordDailyLaborExpenseResource" as RecordDailyLaborExpenseResource <<record>> {
+          +Activity: string
+          +Workers: int
+          +Days: int
+          +DailyWage: decimal
+          +ExpenseDate: DateOnly?
+          +ClientSyncId: string?
+        }
+        class "RecordFieldFreightExpenseResource" as RecordFieldFreightExpenseResource <<record>> {
+          +Route: string
+          +Cost: decimal
+          +ExpenseDate: DateOnly?
+          +ClientSyncId: string?
+        }
+        class "RecordInputExpenseResource" as RecordInputExpenseResource <<record>> {
+          +InputName: string
+          +Quantity: decimal
+          +UnitPrice: decimal
+          +ExpenseDate: DateOnly?
+          +ClientSyncId: string?
+        }
+        class "RegisterFieldPlotResource" as RegisterFieldPlotResource <<record>> {
+          +OwnerUserId: long
+          +Name: string
+          +Region: string
+          +AreaHectares: decimal?
+          +CooperativeId: long?
+          +CooperativeMemberId: long?
+        }
+        class "SoilBaselineResource" as SoilBaselineResource <<record>> {
+          +Ph: decimal?
+          +Texture: string
+          +OrganicMatterPercentage: decimal?
+          +RecordedAt: DateOnly?
+        }
+        class "StartCropCampaignResource" as StartCropCampaignResource <<record>> {
+          +FieldPlotId: long
+          +Season: string
+          +CropType: string
+          +SeedVariety: string
+          +CustomSeedVariety: bool
+          +SowingDate: DateOnly?
+        }
+        class "UpdateCropCampaignResource" as UpdateCropCampaignResource <<record>> {
+          +CropType: string?
+          +SeedVariety: string?
+          +CustomSeedVariety: bool?
+          +SowingDate: DateOnly?
+        }
+      }
+      package "Transform" as P14 {
+        class "DelineateFieldPlotCommandFromResourceAssembler" as DelineateFieldPlotCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(id, r): DelineateFieldPlotCommand
+        }
+        class "EstimateCampaignYieldCommandFromResourceAssembler" as EstimateCampaignYieldCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(id, r): EstimateCampaignYieldCommand
+        }
+        class "RecordInputExpenseCommandFromResourceAssembler" as RecordInputExpenseCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(id, r): RecordInputExpenseCommand
+        }
+        class "RecordDailyLaborExpenseCommandFromResourceAssembler" as RecordDailyLaborExpenseCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(id, r): RecordDailyLaborExpenseCommand
+        }
+        class "RecordFieldFreightExpenseCommandFromResourceAssembler" as RecordFieldFreightExpenseCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(id, r): RecordFieldFreightExpenseCommand
+        }
+        class "RecordSoilBaselineCommandFromResourceAssembler" as RecordSoilBaselineCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(id, r): RecordSoilBaselineCommand
+        }
+        class "RegisterFieldPlotCommandFromResourceAssembler" as RegisterFieldPlotCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(ownerId, r): RegisterFieldPlotCommand
+        }
+        class "StartCropCampaignCommandFromResourceAssembler" as StartCropCampaignCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(r): StartCropCampaignCommand
+        }
+        class "UpdateCropCampaignCommandFromResourceAssembler" as UpdateCropCampaignCommandFromResourceAssembler <<assembler>> {
+          +{static} ToCommandFromResource(id, r): UpdateCropCampaignCommand
+        }
+        class "FieldPlotResourceFromEntityAssembler" as FieldPlotResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(e: FieldPlot): FieldPlotResource
+        }
+        class "CropCampaignResourceFromEntityAssembler" as CropCampaignResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(e: CropCampaign): CropCampaignResource
+        }
+        class "CampaignLedgerResourceFromEntityAssembler" as CampaignLedgerResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(e: CampaignLedger): CampaignLedgerResource
+        }
+        class "ExpenseEntryResourceFromEntityAssembler" as ExpenseEntryResourceFromEntityAssembler <<assembler>> {
+          +{static} ToResourceFromEntity(e: ExpenseEntry): ExpenseEntryResource
+        }
+        class "FarmingActionResultAssembler" as FarmingActionResultAssembler <<assembler>> {
+          +{static} Error(c, e: FarmingError, factory): IActionResult
+          +{static} ToActionResultFromResult<T>(c, r: Result<T>, factory, success): IActionResult
+        }
+      }
+      class "FieldPlotsController" as FieldPlotsController <<controller>> {
+        +Register(r: RegisterFieldPlotResource, ct): Task<IActionResult>
+        +Get(fieldPlotId, ct): Task<IActionResult>
+        +List(ownerUserId, ct): Task<IActionResult>
+      }
+      class "FieldPlotPolygonsController" as FieldPlotPolygonsController <<controller>> {
+        +Put(fieldPlotId, r: DelineatePlotBoundaryResource, ct): Task<IActionResult>
+      }
+      class "FieldPlotSoilBaselinesController" as FieldPlotSoilBaselinesController <<controller>> {
+        +Put(fieldPlotId, r: SoilBaselineResource, ct): Task<IActionResult>
+      }
+      class "CropCampaignsController" as CropCampaignsController <<controller>> {
+        +Start(r: StartCropCampaignResource, ct): Task<IActionResult>
+        +Get(cropCampaignId, ct): Task<IActionResult>
+        +Update(cropCampaignId, r: UpdateCropCampaignResource, ct): Task<IActionResult>
+      }
+      class "FieldPlotCropCampaignsController" as FieldPlotCropCampaignsController <<controller>> {
+        +List(fieldPlotId, ct): Task<IActionResult>
+      }
+      class "CropCampaignClosuresController" as CropCampaignClosuresController <<controller>> {
+        +Close(cropCampaignId, ct): Task<IActionResult>
+      }
+      class "CropCampaignLedgersController" as CropCampaignLedgersController <<controller>> {
+        +Get(cropCampaignId, ct): Task<IActionResult>
+      }
+      class "CampaignLedgersController" as CampaignLedgersController <<controller>> {
+        +Get(campaignLedgerId, ct): Task<IActionResult>
+      }
+      class "CampaignLedgerExpensesController" as CampaignLedgerExpensesController <<controller>> {
+        +RecordInputExpense(campaignLedgerId, r: RecordInputExpenseResource, ct): Task<IActionResult>
+        +RecordDailyLaborExpense(campaignLedgerId, r: RecordDailyLaborExpenseResource, ct): Task<IActionResult>
+        +RecordFieldFreightExpense(campaignLedgerId, r: RecordFieldFreightExpenseResource, ct): Task<IActionResult>
+      }
+      class "CampaignLedgerYieldEstimatesController" as CampaignLedgerYieldEstimatesController <<controller>> {
+        +Put(campaignLedgerId, r: EstimateCampaignYieldResource, ct): Task<IActionResult>
+      }
+    }
+    package "Acl" as P15 {
+      interface "IFarmingContextFacade" as IFarmingContextFacade <<facade>> {
+        +FetchOwnerUserIdByFieldPlotId(id, ct): Task<long?>
+        +ExistsFieldPlotById(id, ct): Task<bool>
+        +FetchAgroMonitoringPolygonIdByFieldPlotId(id, ct): Task<string>
+        +FetchFieldPlotNameById(id, ct): Task<string>
+        +FetchFieldPlotRegionById(id, ct): Task<string>
+        +FetchOwnerUserIdsByRegion(region, ct): Task<IReadOnlyCollection<long>>
+      }
+      interface "IFieldPlotFacade" as IFieldPlotFacade <<facade>> {
+        +FindLocationAsync(plotId, ct): Task<FieldPlotLocation?>
+        +FindMonitoringAsync(plotId, ownerUserId, ct): Task<FieldPlotMonitoring?>
+        +FetchPlotIdsByOwnerUserId(ownerUserId, ct): Task<IReadOnlyCollection<long>>
+      }
+      class "FieldPlotLocation" as FieldPlotLocation <<record>> {
+        +Name: string
+        +Region: string
+      }
+      class "FieldPlotMonitoring" as FieldPlotMonitoring <<record>> {
+        +PolygonId: string?
+      }
+    }
+  }
+  package "Infrastructure" as P16 {
+    package "Persistence" as P17 {
+      package "EntityFrameworkCore" as P18 {
+        package "Repositories" as P19 {
+          class "FieldPlotRepository" as FieldPlotRepository <<adapter>> {
+            +FindByIdAsync(id, ct): Task<FieldPlot?>
+            +FindByIdAsNoTrackingAsync(id, ct): Task<FieldPlot?>
+            +ExistsName(owner, name, ct): Task<bool>
+            +CountByOwner(owner, ct): Task<int>
+            +CountByCooperative(cooperativeId, ct): Task<int>
+            +FindByOwner(owner, ct): Task<IEnumerable<FieldPlot>>
+            +FindByRegion(region, ct): Task<IEnumerable<FieldPlot>>
+          }
+          class "CropCampaignRepository" as CropCampaignRepository <<adapter>> {
+            +FindByIdAsync(id, ct): Task<CropCampaign?>
+            +FindByIdAsNoTrackingAsync(id, ct): Task<CropCampaign?>
+            +HasActive(plotId, ct): Task<bool>
+            +FindByPlot(plotId, ct): Task<IEnumerable<CropCampaign>>
+          }
+          class "CampaignLedgerRepository" as CampaignLedgerRepository <<adapter>> {
+            +FindByIdAsync(id, ct): Task<CampaignLedger?>
+            +FindByIdAsNoTrackingAsync(id, ct): Task<CampaignLedger?>
+            +FindByCampaign(campaignId, ct): Task<CampaignLedger?>
+          }
+        }
+        package "Configuration" as P20 {
+          package "Extensions" as P21 {
+            class "ModelBuilderExtensions" as ModelBuilderExtensions <<configuration>> {
+              +{static} ApplyFarmingConfiguration(builder: ModelBuilder): void
+            }
+          }
+        }
+      }
+    }
+    package "Monitoring" as P22 {
+      package "AgroMonitoring" as P23 {
+        package "Services" as P24 {
+          class "PolygonMonitoring" as PolygonMonitoring <<adapter>> {
+            +ReplaceAsync(previousId: string?, name: string, boundary: PlotBoundary, ct): Task<string?>
+          }
+        }
+      }
+    }
+  }
+  package "Application" as P25 {
+    package "CommandServices" as P26 {
+      interface "IFieldPlotCommandService" as IFieldPlotCommandService <<service>> {
+        +Handle(command: RegisterFieldPlotCommand, ct): Task<Result<FieldPlot>>
+        +Handle(command: DelineateFieldPlotCommand, ct): Task<Result<FieldPlot>>
+        +Handle(command: RecordSoilBaselineCommand, ct): Task<Result<FieldPlot>>
+        +Handle(command: LinkPlotPolygonCommand, ct): Task<Result<FieldPlot>>
+      }
+      interface "ICropCampaignCommandService" as ICropCampaignCommandService <<service>> {
+        +Handle(command: StartCropCampaignCommand, ct): Task<Result<CropCampaign>>
+        +Handle(command: UpdateCropCampaignCommand, ct): Task<Result<CropCampaign>>
+        +Handle(command: CloseCropCampaignCommand, ct): Task<Result<CropCampaign>>
+      }
+      interface "ICampaignLedgerCommandService" as ICampaignLedgerCommandService <<service>> {
+        +Handle(command: OpenCampaignLedgerCommand, ct): Task<Result<CampaignLedger>>
+        +Handle(command: FreezeCampaignLedgerCommand, ct): Task<Result<CampaignLedger>>
+        +Handle(command: RecordInputExpenseCommand, ct): Task<Result<CampaignLedger>>
+        +Handle(command: RecordDailyLaborExpenseCommand, ct): Task<Result<CampaignLedger>>
+        +Handle(command: RecordFieldFreightExpenseCommand, ct): Task<Result<CampaignLedger>>
+        +Handle(command: EstimateCampaignYieldCommand, ct): Task<Result<CampaignLedger>>
+      }
+    }
+    package "Internal" as P27 {
+      package "CommandServices" as P28 {
+        class "FieldPlotCommandService" as FieldPlotCommandService <<service>> {
+          +Handle(command: RegisterFieldPlotCommand, ct): Task<Result<FieldPlot>>
+          +Handle(command: DelineateFieldPlotCommand, ct): Task<Result<FieldPlot>>
+          +Handle(command: RecordSoilBaselineCommand, ct): Task<Result<FieldPlot>>
+          +Handle(command: LinkPlotPolygonCommand, ct): Task<Result<FieldPlot>>
+        }
+        class "CropCampaignCommandService" as CropCampaignCommandService <<service>> {
+          +Handle(command: StartCropCampaignCommand, ct): Task<Result<CropCampaign>>
+          +Handle(command: UpdateCropCampaignCommand, ct): Task<Result<CropCampaign>>
+          +Handle(command: CloseCropCampaignCommand, ct): Task<Result<CropCampaign>>
+        }
+        class "CampaignLedgerCommandService" as CampaignLedgerCommandService <<service>> {
+          +Handle(command: OpenCampaignLedgerCommand, ct): Task<Result<CampaignLedger>>
+          +Handle(command: FreezeCampaignLedgerCommand, ct): Task<Result<CampaignLedger>>
+          +Handle(command: RecordInputExpenseCommand, ct): Task<Result<CampaignLedger>>
+          +Handle(command: RecordDailyLaborExpenseCommand, ct): Task<Result<CampaignLedger>>
+          +Handle(command: RecordFieldFreightExpenseCommand, ct): Task<Result<CampaignLedger>>
+          +Handle(command: EstimateCampaignYieldCommand, ct): Task<Result<CampaignLedger>>
+        }
+      }
+      package "QueryServices" as P29 {
+        class "FieldPlotQueryService" as FieldPlotQueryService <<service>> {
+          +Handle(query: GetFieldPlotByIdQuery, ct): Task<FieldPlot?>
+          +Handle(query: GetFieldPlotsByOwnerQuery, ct): Task<IEnumerable<FieldPlot>>
+          +Handle(query: GetFieldPlotsByRegionQuery, ct): Task<IEnumerable<FieldPlot>>
+        }
+        class "CropCampaignQueryService" as CropCampaignQueryService <<service>> {
+          +Handle(query: GetCropCampaignByIdQuery, ct): Task<CropCampaign?>
+          +Handle(query: GetCropCampaignsByPlotQuery, ct): Task<IEnumerable<CropCampaign>>
+        }
+        class "CampaignLedgerQueryService" as CampaignLedgerQueryService <<service>> {
+          +Handle(query: GetCampaignLedgerByIdQuery, ct): Task<CampaignLedger?>
+          +Handle(query: GetCampaignLedgerByCropCampaignIdQuery, ct): Task<CampaignLedger?>
+        }
+      }
+      package "OutboundServices" as P30 {
+        interface "IExternalSubscriptionsService" as IExternalSubscriptionsService <<port>> {
+          +LockAccount(id, ct): Task<ISubscriptionAccountLock>
+          +PlotLimit(id, cooperative: bool, ct): Task<int?>
+        }
+        interface "IExternalProfilesService" as IExternalProfilesService <<port>> {
+          +ManagesMember(directorId, cooperativeId, memberId, ct): Task<bool>
+        }
+        interface "IPolygonMonitoring" as IPolygonMonitoring <<port>> {
+          +ReplaceAsync(previousId: string?, name: string, boundary: PlotBoundary, ct): Task<string?>
+        }
+        class "ExternalSubscriptionsService" as ExternalSubscriptionsService <<ACL service>> {
+          +LockAccount(id, ct): Task<ISubscriptionAccountLock>
+          +PlotLimit(id, cooperative: bool, ct): Task<int?>
+        }
+        class "ExternalProfilesService" as ExternalProfilesService <<ACL service>> {
+          +ManagesMember(directorId, cooperativeId, memberId, ct): Task<bool>
+        }
+      }
+      package "EventHandlers" as P31 {
+        class "PlotBoundaryDelineatedEventHandler" as PlotBoundaryDelineatedEventHandler <<event handler>> {
+          +Handle(e: PlotBoundaryDelineatedEvent, ct): Task
+        }
+        class "CropCampaignStartedEventHandler" as CropCampaignStartedEventHandler <<event handler>> {
+          +Handle(e: CropCampaignStartedEvent, ct): Task
+        }
+        class "CropCampaignClosedEventHandler" as CropCampaignClosedEventHandler <<event handler>> {
+          +Handle(e: CropCampaignClosedEvent, ct): Task
+        }
+      }
+    }
+    package "QueryServices" as P32 {
+      interface "IFieldPlotQueryService" as IFieldPlotQueryService <<service>> {
+        +Handle(query: GetFieldPlotByIdQuery, ct): Task<FieldPlot?>
+        +Handle(query: GetFieldPlotsByOwnerQuery, ct): Task<IEnumerable<FieldPlot>>
+        +Handle(query: GetFieldPlotsByRegionQuery, ct): Task<IEnumerable<FieldPlot>>
+      }
+      interface "ICropCampaignQueryService" as ICropCampaignQueryService <<service>> {
+        +Handle(query: GetCropCampaignByIdQuery, ct): Task<CropCampaign?>
+        +Handle(query: GetCropCampaignsByPlotQuery, ct): Task<IEnumerable<CropCampaign>>
+      }
+      interface "ICampaignLedgerQueryService" as ICampaignLedgerQueryService <<service>> {
+        +Handle(query: GetCampaignLedgerByIdQuery, ct): Task<CampaignLedger?>
+        +Handle(query: GetCampaignLedgerByCropCampaignIdQuery, ct): Task<CampaignLedger?>
+      }
+    }
+    package "Acl" as P33 {
+      class "FarmingContextFacade" as FarmingContextFacade <<facade>> {
+        +FetchOwnerUserIdByFieldPlotId(id, ct): Task<long?>
+        +ExistsFieldPlotById(id, ct): Task<bool>
+        +FetchAgroMonitoringPolygonIdByFieldPlotId(id, ct): Task<string>
+        +FetchFieldPlotNameById(id, ct): Task<string>
+        +FetchFieldPlotRegionById(id, ct): Task<string>
+        +FetchOwnerUserIdsByRegion(region, ct): Task<IReadOnlyCollection<long>>
+        +FindLocationAsync(plotId, ct): Task<FieldPlotLocation?>
+        +FindMonitoringAsync(plotId, ownerUserId, ct): Task<FieldPlotMonitoring?>
+        +FetchPlotIdsByOwnerUserId(ownerUserId, ct): Task<IReadOnlyCollection<long>>
+      }
+    }
+  }
+}
+package "Referenced elements" as P34 {
+  package "Shared" as P35 {
+    class "BaseRepository<FieldPlot>" as BaseFieldPlotRepo <<base repository>>
+    interface "IBaseRepository<FieldPlot>" as IBaseFieldPlotRepo <<repository>>
+    class "BaseRepository<CropCampaign>" as BaseCropCampaignRepo <<base repository>>
+    interface "IBaseRepository<CropCampaign>" as IBaseCropCampaignRepo <<repository>>
+    class "BaseRepository<CampaignLedger>" as BaseCampaignLedgerRepo <<base repository>>
+    interface "IBaseRepository<CampaignLedger>" as IBaseCampaignLedgerRepo <<repository>>
+    abstract class "AggregateRoot" as AggregateRoot <<base aggregate>>
+    interface "IUnitOfWork" as IUnitOfWork <<unit of work>>
+    interface "IEvent" as IEvent <<domain event>>
+    interface "IAfterCommitActions" as IAfterCommitActions <<after commit>>
+    class "AppDbContext" as AppDbContext <<EF Core>>
+    class "ProblemDetailsFactory" as ProblemDetailsFactory <<Problem Details>>
+  }
+  package "System.Net.Http" as P36 {
+    class "HttpClient" as HttpClient <<HTTP client>>
+  }
+  package "Profiles" as P37 {
+    interface "IProfilesContextFacade" as IProfilesContextFacade <<Profiles ACL>>
+  }
+  package "Subscriptions" as P38 {
+    interface "ISubscriptionsContextFacade" as ISubscriptionsContextFacade <<Subscriptions ACL>>
+    interface "ISubscriptionAccountLock" as ISubscriptionAccountLock <<account lock>>
+  }
+}
+
+FieldPlotRepository --|> BaseFieldPlotRepo
+FieldPlotRepository ..|> IFieldPlotRepository
+IFieldPlotRepository --|> IBaseFieldPlotRepo
+FieldPlotRepository --> AppDbContext
+IFieldPlotRepository ..> FieldPlot : persists
+FieldPlotCommandService ..|> IFieldPlotCommandService
+FieldPlotCommandService --> IFieldPlotRepository
+FieldPlotCommandService ..> RegisterFieldPlotCommand : handles
+FieldPlotCommandService ..> DelineateFieldPlotCommand : handles
+FieldPlotCommandService ..> RecordSoilBaselineCommand : handles
+FieldPlotCommandService ..> LinkPlotPolygonCommand : handles
+FieldPlotQueryService ..|> IFieldPlotQueryService
+FieldPlotQueryService --> IFieldPlotRepository
+FieldPlotQueryService ..> GetFieldPlotByIdQuery : handles
+FieldPlotQueryService ..> GetFieldPlotsByOwnerQuery : handles
+FieldPlotQueryService ..> GetFieldPlotsByRegionQuery : handles
+FieldPlotCommandService --> IUnitOfWork
+CropCampaignRepository --|> BaseCropCampaignRepo
+CropCampaignRepository ..|> ICropCampaignRepository
+ICropCampaignRepository --|> IBaseCropCampaignRepo
+CropCampaignRepository --> AppDbContext
+ICropCampaignRepository ..> CropCampaign : persists
+CropCampaignCommandService ..|> ICropCampaignCommandService
+CropCampaignCommandService --> ICropCampaignRepository
+CropCampaignCommandService ..> StartCropCampaignCommand : handles
+CropCampaignCommandService ..> UpdateCropCampaignCommand : handles
+CropCampaignCommandService ..> CloseCropCampaignCommand : handles
+CropCampaignQueryService ..|> ICropCampaignQueryService
+CropCampaignQueryService --> ICropCampaignRepository
+CropCampaignQueryService ..> GetCropCampaignByIdQuery : handles
+CropCampaignQueryService ..> GetCropCampaignsByPlotQuery : handles
+CropCampaignCommandService --> IUnitOfWork
+CampaignLedgerRepository --|> BaseCampaignLedgerRepo
+CampaignLedgerRepository ..|> ICampaignLedgerRepository
+ICampaignLedgerRepository --|> IBaseCampaignLedgerRepo
+CampaignLedgerRepository --> AppDbContext
+ICampaignLedgerRepository ..> CampaignLedger : persists
+CampaignLedgerCommandService ..|> ICampaignLedgerCommandService
+CampaignLedgerCommandService --> ICampaignLedgerRepository
+CampaignLedgerCommandService ..> OpenCampaignLedgerCommand : handles
+CampaignLedgerCommandService ..> FreezeCampaignLedgerCommand : handles
+CampaignLedgerCommandService ..> RecordInputExpenseCommand : handles
+CampaignLedgerCommandService ..> RecordDailyLaborExpenseCommand : handles
+CampaignLedgerCommandService ..> RecordFieldFreightExpenseCommand : handles
+CampaignLedgerCommandService ..> EstimateCampaignYieldCommand : handles
+CampaignLedgerQueryService ..|> ICampaignLedgerQueryService
+CampaignLedgerQueryService --> ICampaignLedgerRepository
+CampaignLedgerQueryService ..> GetCampaignLedgerByIdQuery : handles
+CampaignLedgerQueryService ..> GetCampaignLedgerByCropCampaignIdQuery : handles
+CampaignLedgerCommandService --> IUnitOfWork
+FarmingContextFacade ..|> IFieldPlotFacade
+IFieldPlotFacade --|> IFarmingContextFacade
+FarmingContextFacade --> IFieldPlotQueryService
+FarmingContextFacade ..> FieldPlotLocation : builds
+FarmingContextFacade ..> FieldPlotMonitoring : builds
+ExternalSubscriptionsService ..|> IExternalSubscriptionsService
+ExternalProfilesService ..|> IExternalProfilesService
+ModelBuilderExtensions ..> FieldPlot : maps
+ModelBuilderExtensions ..> CropCampaign : maps
+ModelBuilderExtensions ..> CampaignLedger : maps
+ModelBuilderExtensions ..> ExpenseEntry : maps
+FieldPlotsController --> IFieldPlotCommandService
+FieldPlotsController --> IFieldPlotQueryService
+FieldPlotsController --> FarmingActionResultAssembler
+FieldPlotPolygonsController --> IFieldPlotCommandService
+FieldPlotPolygonsController --> FarmingActionResultAssembler
+FieldPlotSoilBaselinesController --> IFieldPlotCommandService
+FieldPlotSoilBaselinesController --> FarmingActionResultAssembler
+CropCampaignsController --> ICropCampaignCommandService
+CropCampaignsController --> ICropCampaignQueryService
+CropCampaignsController --> FarmingActionResultAssembler
+FieldPlotCropCampaignsController --> ICropCampaignQueryService
+CropCampaignClosuresController --> ICropCampaignCommandService
+CropCampaignClosuresController --> FarmingActionResultAssembler
+CropCampaignLedgersController --> ICampaignLedgerQueryService
+CropCampaignLedgersController --> FarmingActionResultAssembler
+CampaignLedgersController --> ICampaignLedgerQueryService
+CampaignLedgersController --> FarmingActionResultAssembler
+CampaignLedgerExpensesController --> ICampaignLedgerCommandService
+CampaignLedgerExpensesController --> FarmingActionResultAssembler
+CampaignLedgerYieldEstimatesController --> ICampaignLedgerCommandService
+CampaignLedgerYieldEstimatesController --> FarmingActionResultAssembler
+DelineateFieldPlotCommandFromResourceAssembler ..> DelineatePlotBoundaryResource : reads
+DelineateFieldPlotCommandFromResourceAssembler ..> DelineateFieldPlotCommand : builds
+FieldPlotPolygonsController --> DelineateFieldPlotCommandFromResourceAssembler
+EstimateCampaignYieldCommandFromResourceAssembler ..> EstimateCampaignYieldResource : reads
+EstimateCampaignYieldCommandFromResourceAssembler ..> EstimateCampaignYieldCommand : builds
+CampaignLedgerYieldEstimatesController --> EstimateCampaignYieldCommandFromResourceAssembler
+RecordInputExpenseCommandFromResourceAssembler ..> RecordInputExpenseResource : reads
+RecordInputExpenseCommandFromResourceAssembler ..> RecordInputExpenseCommand : builds
+CampaignLedgerExpensesController --> RecordInputExpenseCommandFromResourceAssembler
+RecordDailyLaborExpenseCommandFromResourceAssembler ..> RecordDailyLaborExpenseResource : reads
+RecordDailyLaborExpenseCommandFromResourceAssembler ..> RecordDailyLaborExpenseCommand : builds
+CampaignLedgerExpensesController --> RecordDailyLaborExpenseCommandFromResourceAssembler
+RecordFieldFreightExpenseCommandFromResourceAssembler ..> RecordFieldFreightExpenseResource : reads
+RecordFieldFreightExpenseCommandFromResourceAssembler ..> RecordFieldFreightExpenseCommand : builds
+CampaignLedgerExpensesController --> RecordFieldFreightExpenseCommandFromResourceAssembler
+RecordSoilBaselineCommandFromResourceAssembler ..> SoilBaselineResource : reads
+RecordSoilBaselineCommandFromResourceAssembler ..> RecordSoilBaselineCommand : builds
+FieldPlotSoilBaselinesController --> RecordSoilBaselineCommandFromResourceAssembler
+RegisterFieldPlotCommandFromResourceAssembler ..> RegisterFieldPlotResource : reads
+RegisterFieldPlotCommandFromResourceAssembler ..> RegisterFieldPlotCommand : builds
+FieldPlotsController --> RegisterFieldPlotCommandFromResourceAssembler
+StartCropCampaignCommandFromResourceAssembler ..> StartCropCampaignResource : reads
+StartCropCampaignCommandFromResourceAssembler ..> StartCropCampaignCommand : builds
+CropCampaignsController --> StartCropCampaignCommandFromResourceAssembler
+UpdateCropCampaignCommandFromResourceAssembler ..> UpdateCropCampaignResource : reads
+UpdateCropCampaignCommandFromResourceAssembler ..> UpdateCropCampaignCommand : builds
+CropCampaignsController --> UpdateCropCampaignCommandFromResourceAssembler
+FieldPlotResourceFromEntityAssembler ..> FieldPlot : reads
+FieldPlotResourceFromEntityAssembler ..> FieldPlotResource : builds
+FieldPlotsController --> FieldPlotResourceFromEntityAssembler
+FieldPlotPolygonsController --> FieldPlotResourceFromEntityAssembler
+FieldPlotSoilBaselinesController --> FieldPlotResourceFromEntityAssembler
+CropCampaignResourceFromEntityAssembler ..> CropCampaign : reads
+CropCampaignResourceFromEntityAssembler ..> CropCampaignResource : builds
+CropCampaignsController --> CropCampaignResourceFromEntityAssembler
+FieldPlotCropCampaignsController --> CropCampaignResourceFromEntityAssembler
+CampaignLedgerResourceFromEntityAssembler ..> CampaignLedger : reads
+CampaignLedgerResourceFromEntityAssembler ..> CampaignLedgerResource : builds
+CampaignLedgersController --> CampaignLedgerResourceFromEntityAssembler
+CropCampaignLedgersController --> CampaignLedgerResourceFromEntityAssembler
+CampaignLedgerExpensesController --> CampaignLedgerResourceFromEntityAssembler
+CampaignLedgerYieldEstimatesController --> CampaignLedgerResourceFromEntityAssembler
+ExpenseEntryResourceFromEntityAssembler ..> ExpenseEntry : reads
+ExpenseEntryResourceFromEntityAssembler ..> ExpenseEntryResource : builds
+CampaignLedgerResourceFromEntityAssembler --> ExpenseEntryResourceFromEntityAssembler
+FieldPlotResourceFromEntityAssembler ..> GeoCoordinateResource : builds
+FieldPlotResourceFromEntityAssembler ..> SoilBaselineResource : builds
+FieldPlot --|> AggregateRoot
+CropCampaign --|> AggregateRoot
+CampaignLedger --|> AggregateRoot
+FieldPlot *-- FieldPlotId : Id
+FieldPlot *-- GeoCoordinate : Boundary
+FieldPlot *-- SoilBaseline
+FieldPlot ..> PlotBoundary : validates boundary
+CropCampaign *-- CropCampaignId : Id
+CropCampaign *-- FieldPlotId : FieldPlotId
+CropCampaign ..> CropSeason : validates season
+CampaignLedger *-- CropCampaignId : CropCampaignId
+CampaignLedger "1" *-- "0..*" ExpenseEntry : Entries
+CampaignLedger ..> Money : calculates breakeven
+ExpenseEntry ..> Money : rounds and calculates
+PlotBoundary --> GeoCoordinate : Vertices
+DelineateFieldPlotCommand --> GeoCoordinate
+RecordSoilBaselineCommand --> SoilBaseline
+StartCropCampaignCommand --> CropSeason
+PlotBoundaryDelineatedEvent --> PlotBoundary
+CampaignLedgerResource --> ExpenseEntryResource
+FieldPlotResource --> GeoCoordinateResource
+FieldPlotResource --> SoilBaselineResource
+DelineatePlotBoundaryResource --> GeoCoordinateResource
+FieldPlot ..> PlotBoundaryDelineatedEvent : registers
+PlotBoundaryDelineatedEvent ..|> IEvent
+FieldPlot ..> FieldPlotPolygonLinkedEvent : registers
+FieldPlotPolygonLinkedEvent ..|> IEvent
+CropCampaign ..> CropCampaignStartedEvent : registers
+CropCampaignStartedEvent ..|> IEvent
+CropCampaign ..> CropCampaignClosedEvent : registers
+CropCampaignClosedEvent ..|> IEvent
+CropCampaign ..> SowingDateRecordedEvent : registers
+SowingDateRecordedEvent ..|> IEvent
+FieldPlotCommandService --> IExternalProfilesService
+FieldPlotCommandService --> IExternalSubscriptionsService
+CropCampaignCommandService --> IFieldPlotRepository
+ExternalProfilesService ..> IProfilesContextFacade : cross-context ACL
+ExternalSubscriptionsService ..> ISubscriptionsContextFacade : quota and account lock
+IExternalSubscriptionsService --> ISubscriptionAccountLock
+PlotBoundaryDelineatedEventHandler ..> PlotBoundaryDelineatedEvent : handles
+CropCampaignStartedEventHandler ..> CropCampaignStartedEvent : handles
+CropCampaignClosedEventHandler ..> CropCampaignClosedEvent : handles
+PlotBoundaryDelineatedEventHandler --> IPolygonMonitoring
+PlotBoundaryDelineatedEventHandler --> IFieldPlotRepository
+PlotBoundaryDelineatedEventHandler --> IAfterCommitActions
+PlotBoundaryDelineatedEventHandler --> IUnitOfWork
+CropCampaignStartedEventHandler --> ICampaignLedgerRepository
+CropCampaignClosedEventHandler --> ICampaignLedgerRepository
+CropCampaignStartedEventHandler ..> CampaignLedger : opens
+CropCampaignClosedEventHandler --> CampaignLedger : freezes
+PolygonMonitoring ..|> IPolygonMonitoring
+PolygonMonitoring --> HttpClient
+PolygonMonitoring --> PlotBoundary : GeoJSON ring
+CropCampaignClosuresController ..> CloseCropCampaignCommand : creates
+CropCampaignClosuresController ..> ClosureResponse : builds
+FarmingActionResultAssembler --> ProblemDetailsFactory
+note right of FieldPlot
+  Boundary stores GeoCoordinate[].
+  PlotBoundary validates input and computes area.
+  Crop, state, categories and units use strings.
+end note
+note right of ExpenseEntry
+  UnitPrice is decimal.
+  Money belongs to Farming and is used
+  for rounding and calculations.
+end note
+note right of PlotBoundaryDelineatedEventHandler
+  Queues the AgroMonitoring call in IAfterCommitActions.
+  Once registered, links the provider polygon ID.
+end note
+note right of PolygonMonitoring
+  Uses anonymous JSON requests and JsonElement responses.
+  No AgroMonitoringPolygonRequest/Response classes.
+end note
+@enduml
